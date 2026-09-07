@@ -1,7 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import emailjs from '@emailjs/browser';
+import emailjs from "@emailjs/browser";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const ADMIN_EMAIL = "2k25.cs2e.2511570@gmail.com";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -9,18 +12,64 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [monthlyIncome, setMonthlyIncome] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
-  
+
   const [showOtpForm, setShowOtpForm] = useState(false);
   const [generatedOtp, setGeneratedOtp] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
 
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { login } = useAuth();
+
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+
+    const timer = setTimeout(() => {
+      setResendSeconds((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [resendSeconds]);
+
+  const requestOtp = async () => {
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+
+    if (!serviceId || !templateId || !publicKey) {
+      throw new Error("EmailJS configuration is missing. Please check the frontend .env file.");
+    }
+
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const templateParams = {
+      to_name: name,
+      to_email: email,
+      otp,
+      purpose: "Account creation",
+      user_email: email,
+      admin_email: ADMIN_EMAIL,
+    };
+
+    emailjs.init({ publicKey });
+    await emailjs.send(serviceId, templateId, templateParams, publicKey);
+    await emailjs.send(serviceId, templateId, {
+      ...templateParams,
+      to_name: "Admin",
+      to_email: ADMIN_EMAIL,
+      purpose: `New user account creation for ${email}`,
+    }, publicKey);
+
+    setGeneratedOtp(otp);
+    setShowOtpForm(true);
+    setResendSeconds(30);
+    setOtpInput("");
+  };
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
     setErrorMsg("");
+
     if (!name || !email || !password) {
       setErrorMsg("Please fill in all required fields.");
       return;
@@ -28,32 +77,23 @@ export default function Register() {
 
     setIsLoading(true);
     try {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedOtp(otp);
-
-      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || "YOUR_SERVICE_ID";
-      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || "YOUR_TEMPLATE_ID";
-      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || "YOUR_PUBLIC_KEY";
-
-      if (serviceId === "YOUR_SERVICE_ID" || serviceId === "your_service_id_here") {
-        console.warn("EmailJS credentials not set. Using fallback OTP: 123456");
-        setGeneratedOtp("123456");
-        setShowOtpForm(true);
-        setIsLoading(false);
-        return;
-      }
-
-      const templateParams = {
-        to_name: name,
-        to_email: email,
-        otp: otp,
-      };
-
-      await emailjs.send(serviceId, templateId, templateParams, publicKey);
-      setShowOtpForm(true);
+      await requestOtp();
     } catch (err) {
-      console.error("EmailJS Error:", err);
-      setErrorMsg("Failed to send OTP email. Please check your configuration.");
+      setErrorMsg(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendSeconds > 0) return;
+    setErrorMsg("");
+    setIsLoading(true);
+
+    try {
+      await requestOtp();
+    } catch (err) {
+      setErrorMsg(err.message);
     } finally {
       setIsLoading(false);
     }
@@ -62,27 +102,31 @@ export default function Register() {
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     setErrorMsg("");
-    
-    if (otpInput === generatedOtp) {
-      setIsLoading(true);
-      try {
-        await register(name, email, password, monthlyIncome);
-        navigate("/");
-      } catch (err) {
-        setErrorMsg(err.message);
-        setIsLoading(false);
+
+    if (!otpInput || otpInput.length !== 6) {
+      setErrorMsg("Please enter the 6-digit OTP.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      if (otpInput !== generatedOtp) {
+        throw new Error("Invalid OTP. Please try again.");
       }
-    } else {
-      setErrorMsg("Invalid OTP. Please try again.");
+
+      await register(name, email, password, monthlyIncome);
+      navigate("/");
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <div className="flex min-h-screen bg-slate-50">
       
-      {/* Left Side - Blue Theme Branding */}
       <div className="hidden lg:flex flex-col justify-between w-1/2 bg-[#3b4de0] text-white p-12 relative overflow-hidden">
-        {/* Subtle grid pattern background */}
         <div className="absolute inset-0 opacity-10 bg-[linear-gradient(rgba(255,255,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.2)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
 
         <div className="flex items-center gap-2 relative z-10">
@@ -108,7 +152,6 @@ export default function Register() {
         </div>
       </div>
 
-      {/* Right Side - Register Form */}
       <div className="flex flex-col justify-center w-full lg:w-1/2 p-8 md:p-12 lg:p-24 bg-white relative">
         <div className="max-w-sm w-full mx-auto">
           <h2 className="text-3xl font-bold text-slate-800 mb-2">Create an account</h2>
@@ -194,7 +237,7 @@ export default function Register() {
                 <input 
                   type="text" 
                   value={otpInput}
-                  onChange={(e) => setOtpInput(e.target.value)}
+                  onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
                   className="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-center text-2xl tracking-widest outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all placeholder:text-slate-300"
                   placeholder="000000"
                   maxLength="6"
@@ -216,6 +259,17 @@ export default function Register() {
                   className="w-2/3 bg-[#4f46e5] hover:bg-[#4338ca] text-white font-medium py-2.5 px-4 rounded-lg transition-colors shadow-sm disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   {isLoading ? "Verifying..." : "Verify & Sign up"}
+                </button>
+              </div>
+
+              <div className="text-center pt-2">
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={isLoading || resendSeconds > 0}
+                  className="text-sm font-medium text-indigo-600 hover:text-indigo-500 disabled:text-slate-400 disabled:cursor-not-allowed"
+                >
+                  {resendSeconds > 0 ? `Resend OTP in ${resendSeconds}s` : "Resend OTP"}
                 </button>
               </div>
             </form>
