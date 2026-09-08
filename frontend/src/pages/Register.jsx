@@ -53,17 +53,20 @@ export default function Register() {
 
     emailjs.init({ publicKey });
     await emailjs.send(serviceId, templateId, templateParams, publicKey);
-    await emailjs.send(serviceId, templateId, {
-      ...templateParams,
-      to_name: "Admin",
-      to_email: ADMIN_EMAIL,
-      purpose: `New user account creation for ${email}`,
-    }, publicKey);
 
     setGeneratedOtp(otp);
     setShowOtpForm(true);
     setResendSeconds(30);
     setOtpInput("");
+
+    emailjs.send(serviceId, templateId, {
+      ...templateParams,
+      to_name: "Admin",
+      to_email: ADMIN_EMAIL,
+      purpose: `New user account creation for ${email}`,
+    }, publicKey).catch((error) => {
+      console.error("Admin OTP notification failed:", error);
+    });
   };
 
   const handleSendOtp = async (e) => {
