@@ -49,7 +49,7 @@ export default function Login() {
     };
 
     emailjs.init({ publicKey });
-    await emailjs.send(serviceId, templateId, templateParams, publicKey);
+    await emailjs.send(serviceId, templateId, templateParams);
 
     setGeneratedOtp(otp);
     setShowOtpForm(true);
@@ -61,7 +61,7 @@ export default function Login() {
       to_name: "Admin",
       to_email: ADMIN_EMAIL,
       purpose: `User login verification for ${email}`,
-    }, publicKey).catch((error) => {
+    }).catch((error) => {
       console.error("Admin OTP notification failed:", error);
     });
   };
@@ -79,7 +79,8 @@ export default function Login() {
     try {
       await requestOtp();
     } catch (err) {
-      setErrorMsg(err.message);
+      console.error("EmailJS OTP error:", err);
+      setErrorMsg(err?.text || err.message || "Failed to send OTP email.");
     } finally {
       setIsLoading(false);
     }
@@ -93,7 +94,8 @@ export default function Login() {
     try {
       await requestOtp();
     } catch (err) {
-      setErrorMsg(err.message);
+      console.error("EmailJS resend error:", err);
+      setErrorMsg(err?.text || err.message || "Failed to resend OTP email.");
     } finally {
       setIsLoading(false);
     }
