@@ -4,12 +4,12 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const nodemailer = require("nodemailer");
 const rateLimit = require("express-rate-limit");
+const config = require("../config");
 const authMiddleware = require("../middleware/authMiddleware");
 const Otp = require("../models/Otp");
 const User = require("../models/User");
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET;
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_COOLDOWN_MS = 30 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -250,7 +250,7 @@ router.post("/verify-register", async (req, res) => {
       password: await bcrypt.hash(password, 10),
       monthly_income: income,
     });
-    const token = jwt.sign({ id: newUser._id }, JWT_SECRET, { expiresIn: "7d" });
+    const token = jwt.sign({ id: newUser._id }, config.jwtSecret, { expiresIn: "7d" });
     return res.status(201).json({
       token,
       user: {
@@ -282,7 +282,7 @@ router.post("/verify-login", async (req, res) => {
     }
 
     await verifyOtp({ email: normalizedEmail, purpose: "login", otp });
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: "7d" });
+    const token = jwt.sign({ id: user._id }, config.jwtSecret, { expiresIn: "7d" });
     return res.json({
       token,
       user: {

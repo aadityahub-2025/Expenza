@@ -22,14 +22,19 @@ router.get("/", async (req, res) => {
 // Update or add a budget
 router.post("/", async (req, res) => {
   const { category, amount } = req.body;
-  if (!category || amount === undefined) {
-    return res.status(400).json({ message: "Category and amount required" });
+  const normalizedCategory = String(category || "").trim();
+  const numericAmount = Number(amount);
+  if (!normalizedCategory) {
+    return res.status(400).json({ message: "Category is required." });
+  }
+  if (!Number.isFinite(numericAmount) || numericAmount < 0) {
+    return res.status(400).json({ message: "Amount must be a finite number greater than or equal to zero." });
   }
 
   try {
     const budget = await Budget.findOneAndUpdate(
-      { user_id: req.user.id, category },
-      { amount },
+      { user_id: req.user.id, category: normalizedCategory },
+      { amount: numericAmount },
       { new: true, upsert: true }
     );
     res.json({ message: "Budget saved successfully", category: budget.category, amount: budget.amount });
