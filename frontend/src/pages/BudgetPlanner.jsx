@@ -5,7 +5,7 @@ import { CATEGORY_NAMES } from "../utils/categories";
 import { formatCurrency } from "../utils/formatCurrency";
 import Illustration from "../components/Illustration";
 import CategoryIcon from "../components/CategoryIcon";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion as Motion, useReducedMotion } from "framer-motion";
 
 export default function BudgetPlanner() {
   const { budgets, updateBudget, expenses } = useExpense();
@@ -87,7 +87,7 @@ export default function BudgetPlanner() {
                 
                 {/* Progress bar */}
                 <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mt-2">
-                  <motion.div
+                  <Motion.div
                     className={`h-2 rounded-full ${isOver ? 'bg-red-500' : 'bg-indigo-500'} transition-all duration-500`}
                     initial={false}
                     animate={{ width: `${progress}%` }}

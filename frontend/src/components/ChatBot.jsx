@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { FaPaperPlane, FaTimes } from "react-icons/fa";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion as Motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import Illustration from "./Illustration";
 
@@ -83,7 +83,7 @@ export default function ChatBot() {
   return (
     <>
       {/* Floating Chat Button */}
-      <motion.button
+      <Motion.button
         whileHover={reduceMotion ? undefined : { scale: 1.1 }}
         whileTap={reduceMotion ? undefined : { scale: 0.9 }}
         onClick={() => setOpen(true)}
@@ -95,11 +95,11 @@ export default function ChatBot() {
           loading="eager"
           className="w-full h-full rounded-full"
         />
-      </motion.button>
+      </Motion.button>
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <Motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: 60 }}
@@ -180,7 +180,7 @@ export default function ChatBot() {
                 <FaPaperPlane className={loading ? "animate-pulse" : ""} />
               </button>
             </div>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </>

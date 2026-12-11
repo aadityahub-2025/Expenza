@@ -12,34 +12,37 @@ export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    let active = true;
     if (token) {
       localStorage.setItem("token", token);
       if (skipProfileFetch.current) {
         skipProfileFetch.current = false;
       } else {
-        fetchUserProfile();
+        fetch(`${API_URL}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then(async (res) => {
+            if (!active) return;
+            if (res.ok) {
+              setUser(await res.json());
+            } else if (res.status === 401) {
+              setToken(null);
+              setUser(null);
+              navigate("/login");
+            }
+          })
+          .catch((err) => {
+            if (active) console.error(err);
+          });
       }
     } else {
       localStorage.removeItem("token");
       setUser(null);
     }
-  }, [token]);
-
-  const fetchUserProfile = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-      } else if (res.status === 401) {
-        logout();
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    return () => {
+      active = false;
+    };
+  }, [navigate, token]);
 
   const requestJson = async (path, options) => {
     const res = await fetch(`${API_URL}${path}`, options);

@@ -6,7 +6,6 @@ import {
   FaWallet,
   FaChartBar,
   FaRobot,
-  FaBrain,
   FaPiggyBank,
   FaUserCircle,
   FaCog,

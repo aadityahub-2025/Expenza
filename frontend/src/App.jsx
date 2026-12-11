@@ -1,19 +1,21 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import MainLayout from "./layouts/MainLayout";
 
-import Dashboard from "./pages/Dashboard";
-import Transactions from "./pages/Transactions";
-import Analytics from "./pages/Analytics";
-import BudgetPlanner from "./pages/BudgetPlanner";
-import AIInsights from "./pages/AIInsights";
-import Predictions from "./pages/Predictions";
-import Profile from "./pages/Profile";
-import Settings from "./pages/Settings";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const Analytics = lazy(() => import("./pages/Analytics"));
+const BudgetPlanner = lazy(() => import("./pages/BudgetPlanner"));
+const AIInsights = lazy(() => import("./pages/AIInsights"));
+const Predictions = lazy(() => import("./pages/Predictions"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
 
 import { useAuth } from "./context/AuthContext";
+import Loader from "./components/Loader";
 
 const ProtectedRoute = ({ children }) => {
   const { token } = useAuth();
@@ -22,27 +24,29 @@ const ProtectedRoute = ({ children }) => {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center p-8"><Loader rows={5} /></div>}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
-      <Route 
-        path="/" 
-        element={
-          <ProtectedRoute>
-            <MainLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Dashboard />} />
-        <Route path="transactions" element={<Transactions />} />
-        <Route path="analytics" element={<Analytics />} />
-        <Route path="budget" element={<BudgetPlanner />} />
-        <Route path="ai" element={<AIInsights />} />
-        <Route path="prediction" element={<Predictions />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-    </Routes>
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <MainLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Dashboard />} />
+          <Route path="transactions" element={<Transactions />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="budget" element={<BudgetPlanner />} />
+          <Route path="ai" element={<AIInsights />} />
+          <Route path="prediction" element={<Predictions />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }

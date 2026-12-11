@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import SummaryCard from "../components/SummaryCard";
 import { useExpense } from "../context/ExpenseContext";
@@ -12,7 +11,7 @@ import LineChartComponent from "../components/LineChartComponent";
 import ExpenseTable from "../components/ExpenseTable";
 import { getLocalDateString, getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion as Motion, useReducedMotion } from "framer-motion";
 
 export default function Dashboard() {
   const { openAddExpense, editExpense } = useOutletContext();
@@ -71,7 +70,7 @@ export default function Dashboard() {
           ["BUDGET REMAINING", budgetRemaining, ""],
           ["TRANSACTIONS", expenses.length, ""],
         ].map(([title, amount, color], index) => (
-          <motion.div
+          <Motion.div
             key={title}
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -84,7 +83,7 @@ export default function Dashboard() {
               formatValue={title === "TRANSACTIONS" ? undefined : formatCurrency}
               valueColor={color}
             />
-          </motion.div>
+          </Motion.div>
         ))}
         
       </div>

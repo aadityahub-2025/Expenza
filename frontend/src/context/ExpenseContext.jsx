@@ -13,45 +13,43 @@ export const ExpenseProvider = ({ children }) => {
   const { token, user } = useAuth();
 
   useEffect(() => {
-    if (token) {
-      fetchExpenses();
-      fetchBudgets();
-    } else {
+    let active = true;
+    if (!token) {
       setExpenses([]);
       setBudgets({});
-    }
-  }, [token]);
-
-  const fetchExpenses = async () => {
-    setIsLoading(true);
-    try {
-      const res = await fetch(`${API_URL}/api/expenses`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setExpenses(data);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
       setIsLoading(false);
+      return () => {
+        active = false;
+      };
     }
-  };
 
-  const fetchBudgets = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/budgets`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setBudgets(data);
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const [expenseRes, budgetRes] = await Promise.all([
+          fetch(`${API_URL}/api/expenses`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+          fetch(`${API_URL}/api/budgets`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }),
+        ]);
+
+        if (!active) return;
+        if (expenseRes.ok) setExpenses(await expenseRes.json());
+        if (budgetRes.ok) setBudgets(await budgetRes.json());
+      } catch (err) {
+        if (active) console.error(err);
+      } finally {
+        if (active) setIsLoading(false);
       }
-    } catch (err) {
-      console.error(err);
-    }
-  };
+    };
+
+    fetchData();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   const addExpense = async (expense) => {
     try {
