@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import emailjs from "@emailjs/browser";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const ADMIN_EMAIL = "2k25.cs2e.2511570@gmail.com";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -14,13 +10,12 @@ export default function Register() {
   const [errorMsg, setErrorMsg] = useState("");
 
   const [showOtpForm, setShowOtpForm] = useState(false);
-  const [generatedOtp, setGeneratedOtp] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
 
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { sendOtp, verifyRegister } = useAuth();
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -33,40 +28,10 @@ export default function Register() {
   }, [resendSeconds]);
 
   const requestOtp = async () => {
-    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-    if (!serviceId || !templateId || !publicKey) {
-      throw new Error("EmailJS configuration is missing. Please check the frontend .env file.");
-    }
-
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
-    const templateParams = {
-      to_name: name,
-      to_email: email,
-      otp,
-      purpose: "Account creation",
-      user_email: email,
-      admin_email: ADMIN_EMAIL,
-    };
-
-    emailjs.init({ publicKey });
-    await emailjs.send(serviceId, templateId, templateParams);
-
-    setGeneratedOtp(otp);
+    const data = await sendOtp({ name, email, purpose: "register" });
     setShowOtpForm(true);
-    setResendSeconds(30);
+    setResendSeconds(data.retryAfterSeconds || 30);
     setOtpInput("");
-
-    emailjs.send(serviceId, templateId, {
-      ...templateParams,
-      to_name: "Admin",
-      to_email: ADMIN_EMAIL,
-      purpose: `New user account creation for ${email}`,
-    }).catch((error) => {
-      console.error("Admin OTP notification failed:", error);
-    });
   };
 
   const handleSendOtp = async (e) => {
@@ -82,8 +47,7 @@ export default function Register() {
     try {
       await requestOtp();
     } catch (err) {
-      console.error("EmailJS OTP error:", err);
-      setErrorMsg(err?.text || err.message || "Failed to send OTP email.");
+      setErrorMsg(err.message || "Failed to send OTP email.");
     } finally {
       setIsLoading(false);
     }
@@ -97,8 +61,8 @@ export default function Register() {
     try {
       await requestOtp();
     } catch (err) {
-      console.error("EmailJS resend error:", err);
-      setErrorMsg(err?.text || err.message || "Failed to resend OTP email.");
+      setErrorMsg(err.message || "Failed to resend OTP email.");
+      if (err.retryAfterSeconds) setResendSeconds(err.retryAfterSeconds);
     } finally {
       setIsLoading(false);
     }
@@ -115,11 +79,13 @@ export default function Register() {
 
     setIsLoading(true);
     try {
-      if (otpInput !== generatedOtp) {
-        throw new Error("Invalid OTP. Please try again.");
-      }
-
-      await register(name, email, password, monthlyIncome);
+      await verifyRegister({
+        name,
+        email,
+        password,
+        monthly_income: monthlyIncome,
+        otp: otpInput,
+      });
       navigate("/");
     } catch (err) {
       setErrorMsg(err.message);

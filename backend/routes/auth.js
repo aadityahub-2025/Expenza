@@ -1,19 +1,27 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const nodemailer = require("nodemailer");
+const rateLimit = require("express-rate-limit");
 const authMiddleware = require("../middleware/authMiddleware");
+const Otp = require("../models/Otp");
 const User = require("../models/User");
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret";
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "2k25.cs2e.2511570@gmail.com";
+const JWT_SECRET = process.env.JWT_SECRET;
 const OTP_TTL_MS = 5 * 60 * 1000;
-const otpStore = new Map();
+const OTP_COOLDOWN_MS = 30 * 1000;
+const MAX_ATTEMPTS = 5;
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
-const getOtpKey = (purpose, email) => `${purpose}:${normalizeEmail(email)}`;
-const generateOtp = () => String(Math.floor(100000 + Math.random() * 900000));
+const escapeHtml = (value) =>
+  String(value || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -25,9 +33,18 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+router.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+  })
+);
+
 const sendOtpEmail = async ({ to, subject, text, html }) => {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw new Error("SMTP configuration missing. Please configure email credentials.");
+    throw new Error("SMTP configuration is missing.");
   }
 
   await transporter.sendMail({
@@ -40,17 +57,18 @@ const sendOtpEmail = async ({ to, subject, text, html }) => {
 };
 
 const sendOtpToUserAndAdmin = async ({ name, email, otp, purpose }) => {
-  const userEmail = normalizeEmail(email);
-  const userTitle = purpose === "login" ? "Login verification" : "Account creation verification";
+  const title = purpose === "login" ? "Login verification" : "Account creation verification";
+  const safeName = escapeHtml(name || "there");
+  const safeEmail = escapeHtml(email);
 
   await sendOtpEmail({
-    to: userEmail,
-    subject: `${userTitle} | Expenza OTP`,
+    to: email,
+    subject: `${title} | Expenza OTP`,
     text: `Your Expenza verification code is ${otp}. It is valid for 5 minutes.`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
         <h2 style="color: #1f2937;">Expenza verification</h2>
-        <p>Hello ${name || "there"},</p>
+        <p>Hello ${safeName},</p>
         <p>Your OTP for ${purpose === "login" ? "login" : "account creation"} is:</p>
         <div style="background:#eef2ff; border-radius: 8px; padding: 18px; font-size: 32px; letter-spacing: 6px; font-weight:700; color:#312e81; text-align:center; margin: 18px 0;">${otp}</div>
         <p>This code is valid for 5 minutes.</p>
@@ -58,232 +76,261 @@ const sendOtpToUserAndAdmin = async ({ name, email, otp, purpose }) => {
     `,
   });
 
-  await sendOtpEmail({
-    to: ADMIN_EMAIL,
-    subject: `Expenza ${userTitle} alert`,
-    text: `A user requested verification.\nName: ${name || "N/A"}\nEmail: ${userEmail}\nPurpose: ${purpose}\nOTP: ${otp}\nTimestamp: ${new Date().toISOString()}`,
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
-        <h2 style="color: #1f2937;">New OTP request</h2>
-        <p><strong>Name:</strong> ${name || "N/A"}</p>
-        <p><strong>Email:</strong> ${userEmail}</p>
-        <p><strong>Purpose:</strong> ${purpose}</p>
-        <p><strong>OTP:</strong> <b>${otp}</b></p>
-        <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
-      </div>
-    `,
-  });
+  if (process.env.ADMIN_EMAIL) {
+    await sendOtpEmail({
+      to: process.env.ADMIN_EMAIL,
+      subject: `Expenza ${title} alert`,
+      text: `A user requested verification.\nName: ${name || "N/A"}\nEmail: ${email}\nPurpose: ${purpose}\nOTP: ${otp}\nTimestamp: ${new Date().toISOString()}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
+          <h2 style="color: #1f2937;">New OTP request</h2>
+          <p><strong>Name:</strong> ${safeName}</p>
+          <p><strong>Email:</strong> ${safeEmail}</p>
+          <p><strong>Purpose:</strong> ${escapeHtml(purpose)}</p>
+          <p><strong>OTP:</strong> <b>${otp}</b></p>
+          <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+        </div>
+      `,
+    });
+  }
 };
 
-// Send OTP to email
+const hashOtp = (otp) =>
+  crypto.createHash("sha256").update(String(otp)).digest("hex");
+
+const issueOtp = async ({ email, purpose, name }) => {
+  const existing = await Otp.findOne({ email, purpose });
+  const now = Date.now();
+
+  if (existing && existing.lastSentAt && now - existing.lastSentAt.getTime() < OTP_COOLDOWN_MS) {
+    const retryAfterSeconds = Math.ceil(
+      (OTP_COOLDOWN_MS - (now - existing.lastSentAt.getTime())) / 1000
+    );
+    const error = new Error("Please wait before requesting another OTP.");
+    error.status = 429;
+    error.retryAfterSeconds = retryAfterSeconds;
+    throw error;
+  }
+
+  const otp = String(crypto.randomInt(100000, 1000000));
+  const expiresAt = new Date(now + OTP_TTL_MS);
+
+  await Otp.findOneAndUpdate(
+    { email, purpose },
+    {
+      email,
+      purpose,
+      otpHash: hashOtp(otp),
+      expiresAt,
+      attempts: 0,
+      lastSentAt: new Date(now),
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+
+  try {
+    await sendOtpToUserAndAdmin({ name, email, otp, purpose });
+  } catch (error) {
+    await Otp.deleteOne({ email, purpose });
+    throw error;
+  }
+
+  return 30;
+};
+
+const verifyOtp = async ({ email, purpose, otp }) => {
+  const otpRecord = await Otp.findOne({ email, purpose });
+
+  if (!otpRecord || otpRecord.expiresAt <= new Date()) {
+    if (otpRecord) await otpRecord.deleteOne();
+    const error = new Error("OTP not found or expired. Please request a new one.");
+    error.status = 400;
+    throw error;
+  }
+
+  if (otpRecord.attempts >= MAX_ATTEMPTS) {
+    await otpRecord.deleteOne();
+    const error = new Error("OTP attempts exceeded. Please request a new one.");
+    error.status = 400;
+    throw error;
+  }
+
+  if (otpRecord.otpHash !== hashOtp(otp)) {
+    otpRecord.attempts += 1;
+    if (otpRecord.attempts >= MAX_ATTEMPTS) {
+      await otpRecord.deleteOne();
+    } else {
+      await otpRecord.save();
+    }
+    const error = new Error(
+      otpRecord.attempts >= MAX_ATTEMPTS
+        ? "OTP attempts exceeded. Please request a new one."
+        : "Invalid OTP. Please try again."
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  await otpRecord.deleteOne();
+};
+
 router.post("/send-otp", async (req, res) => {
-  const { name, email, purpose = "register" } = req.body;
+  const { name, email, password, purpose = "register" } = req.body;
   const normalizedEmail = normalizeEmail(email);
 
+  if (!["login", "register"].includes(purpose)) {
+    return res.status(400).json({ message: "Invalid OTP purpose." });
+  }
   if (!normalizedEmail) {
-    return res.status(400).json({ message: "Email is required" });
-  }
-
-  if (purpose === "register" && !name) {
-    return res.status(400).json({ message: "Name is required for registration" });
-  }
-
-  if (purpose === "register") {
-    const existingUser = await User.findOne({ email: normalizedEmail });
-    if (existingUser) return res.status(400).json({ message: "User already exists" });
-  }
-
-  if (purpose === "login") {
-    const user = await User.findOne({ email: normalizedEmail });
-    if (!user) return res.status(400).json({ message: "User not found" });
+    return res.status(400).json({ message: "Email is required." });
   }
 
   try {
-    const otp = generateOtp();
-    const otpKey = getOtpKey(purpose, normalizedEmail);
+    if (purpose === "register") {
+      if (!String(name || "").trim()) {
+        return res.status(400).json({ message: "Name is required for registration." });
+      }
+      if (await User.findOne({ email: normalizedEmail })) {
+        return res.status(400).json({ message: "User already exists." });
+      }
+    } else {
+      if (!password) {
+        return res.status(400).json({ message: "Invalid credentials." });
+      }
+      const user = await User.findOne({ email: normalizedEmail });
+      if (!user || !(await bcrypt.compare(password, user.password))) {
+        return res.status(400).json({ message: "Invalid credentials." });
+      }
+    }
 
-    otpStore.set(otpKey, {
-      otp,
-      expiresAt: Date.now() + OTP_TTL_MS,
-      purpose,
-      name: name || "",
+    const retryAfterSeconds = await issueOtp({
       email: normalizedEmail,
-    });
-
-    await sendOtpToUserAndAdmin({
+      purpose,
       name: name || "User",
-      email: normalizedEmail,
-      otp,
-      purpose,
     });
-
-    res.json({ message: "OTP sent to your email and admin email successfully." });
+    return res.json({
+      message: "OTP sent successfully.",
+      retryAfterSeconds,
+    });
   } catch (error) {
+    if (error.status === 429) {
+      res.set("Retry-After", String(error.retryAfterSeconds));
+      return res.status(429).json({
+        message: error.message,
+        retryAfterSeconds: error.retryAfterSeconds,
+      });
+    }
     console.error("send-otp error:", error);
-    res.status(500).json({ message: error.message || "Failed to send OTP email." });
+    return res.status(500).json({ message: "Failed to send OTP email." });
   }
 });
 
-// Verify OTP for register
 router.post("/verify-register", async (req, res) => {
   const { name, email, password, monthly_income, otp } = req.body;
   const normalizedEmail = normalizeEmail(email);
+  const normalizedName = String(name || "").trim();
+  const income = monthly_income === "" || monthly_income == null ? 0 : Number(monthly_income);
 
-  if (!name || !normalizedEmail || !password || !otp) {
-    return res.status(400).json({ message: "Name, email, password and OTP are required" });
+  if (!normalizedName || !normalizedEmail || !password || !String(otp || "").trim()) {
+    return res.status(400).json({ message: "Name, email, password and OTP are required." });
+  }
+  if (!Number.isFinite(income) || income < 0) {
+    return res.status(400).json({ message: "Monthly income must be a finite number greater than or equal to zero." });
   }
 
   try {
-    const otpKey = getOtpKey("register", normalizedEmail);
-    const otpData = otpStore.get(otpKey);
-
-    if (!otpData) {
-      return res.status(400).json({ message: "OTP not found or expired. Please request a new one." });
+    await verifyOtp({ email: normalizedEmail, purpose: "register", otp });
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(400).json({ message: "User already exists." });
     }
 
-    if (Date.now() > otpData.expiresAt) {
-      otpStore.delete(otpKey);
-      return res.status(400).json({ message: "OTP expired. Please request a new one." });
-    }
-
-    if (otpData.otp !== String(otp).trim()) {
-      return res.status(400).json({ message: "Invalid OTP. Please try again." });
-    }
-
-    const existingUser = await User.findOne({ email: normalizedEmail });
-    if (existingUser) return res.status(400).json({ message: "User already exists" });
-
-    const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = await User.create({
-      name,
+      name: normalizedName,
       email: normalizedEmail,
-      password: hashedPassword,
-      monthly_income: monthly_income ? Number(monthly_income) : 0,
+      password: await bcrypt.hash(password, 10),
+      monthly_income: income,
     });
-
-    otpStore.delete(otpKey);
-
     const token = jwt.sign({ id: newUser._id }, JWT_SECRET, { expiresIn: "7d" });
-    res.status(201).json({
+    return res.status(201).json({
       token,
-      user: { id: newUser._id, name, email: normalizedEmail, monthly_income: newUser.monthly_income },
+      user: {
+        id: newUser._id,
+        name: newUser.name,
+        email: newUser.email,
+        monthly_income: newUser.monthly_income,
+      },
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    console.error("verify-register error:", error);
+    return res.status(500).json({ message: "Failed to create account." });
   }
 });
 
-// Verify OTP for login
 router.post("/verify-login", async (req, res) => {
   const { email, password, otp } = req.body;
   const normalizedEmail = normalizeEmail(email);
 
-  if (!normalizedEmail || !password || !otp) {
-    return res.status(400).json({ message: "Email, password and OTP are required" });
+  if (!normalizedEmail || !password || !String(otp || "").trim()) {
+    return res.status(400).json({ message: "Email, password and OTP are required." });
   }
 
   try {
-    const otpKey = getOtpKey("login", normalizedEmail);
-    const otpData = otpStore.get(otpKey);
-
-    if (!otpData) {
-      return res.status(400).json({ message: "OTP not found or expired. Please request a new one." });
-    }
-
-    if (Date.now() > otpData.expiresAt) {
-      otpStore.delete(otpKey);
-      return res.status(400).json({ message: "OTP expired. Please request a new one." });
-    }
-
-    if (otpData.otp !== String(otp).trim()) {
-      return res.status(400).json({ message: "Invalid OTP. Please try again." });
-    }
-
     const user = await User.findOne({ email: normalizedEmail });
-    if (!user) return res.status(400).json({ message: "User not found" });
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(400).json({ message: "Invalid credentials." });
+    }
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
-
-    otpStore.delete(otpKey);
-
+    await verifyOtp({ email: normalizedEmail, purpose: "login", otp });
     const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: "7d" });
-    res.json({
+    return res.json({
       token,
-      user: { id: user._id, name: user.name, email: user.email, monthly_income: user.monthly_income },
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        monthly_income: user.monthly_income,
+      },
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    if (error.status) return res.status(error.status).json({ message: error.message });
+    console.error("verify-login error:", error);
+    return res.status(500).json({ message: "Failed to sign in." });
   }
 });
 
-// Register
-router.post("/register", async (req, res) => {
-  const { name, email, password, monthly_income } = req.body;
-  if (!name || !email || !password) return res.status(400).json({ message: "Name, email and password are required" });
-
-  try {
-    const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ message: "User already exists" });
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-      monthly_income: monthly_income ? Number(monthly_income) : 0
-    });
-
-    const token = jwt.sign({ id: newUser._id }, JWT_SECRET, { expiresIn: "7d" });
-    res.status(201).json({ token, user: { id: newUser._id, name, email, monthly_income: newUser.monthly_income } });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
+router.post(["/register", "/login"], (_req, res) => {
+  res.status(404).json({ message: "Use the OTP authentication endpoints." });
 });
 
-// Login
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) return res.status(400).json({ message: "All fields required" });
-
-  try {
-    const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ message: "Invalid credentials" });
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ message: "Invalid credentials" });
-
-    const token = jwt.sign({ id: user._id }, JWT_SECRET, { expiresIn: "7d" });
-    res.json({ token, user: { id: user._id, name: user.name, email: user.email, monthly_income: user.monthly_income } });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// Get User Profile
 router.get("/me", authMiddleware, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select("-password");
-    if (!user) return res.status(404).json({ message: "User not found" });
-    res.json(user);
+    if (!user) return res.status(404).json({ message: "User not found." });
+    return res.json(user);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("auth profile error:", error);
+    return res.status(500).json({ message: "Failed to load profile." });
   }
 });
 
-// Update User Profile
 router.put("/profile", authMiddleware, async (req, res) => {
-  const { monthly_income } = req.body;
+  const income = Number(req.body.monthly_income);
+  if (!Number.isFinite(income) || income < 0) {
+    return res.status(400).json({ message: "Monthly income must be a finite number greater than or equal to zero." });
+  }
+
   try {
     const user = await User.findByIdAndUpdate(
       req.user.id,
-      { monthly_income },
-      { new: true }
+      { monthly_income: income },
+      { new: true, runValidators: true }
     ).select("-password");
-    if (!user) return res.status(404).json({ message: "User not found" });
-    res.json(user);
+    if (!user) return res.status(404).json({ message: "User not found." });
+    return res.json(user);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("update profile error:", error);
+    return res.status(500).json({ message: "Failed to update profile." });
   }
 });
 

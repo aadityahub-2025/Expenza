@@ -9,7 +9,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@emailjs/browser": "^4.4.1",
     "axios": "^1.11.0",
     "framer-motion": "^12.23.12",
     "lottie-react": "^2.4.1",

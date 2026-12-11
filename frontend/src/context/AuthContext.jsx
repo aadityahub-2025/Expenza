@@ -41,36 +41,45 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const login = async (email, password) => {
-    const res = await fetch(`${API_URL}/api/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password })
-    });
-    const data = await res.json();
-    if (res.ok) {
-      skipProfileFetch.current = true;
-      setToken(data.token);
-      setUser(data.user);
-      return true;
+  const requestJson = async (path, options) => {
+    const res = await fetch(`${API_URL}${path}`, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = new Error(data.message || data.error || "Request failed.");
+      error.status = res.status;
+      error.retryAfterSeconds = data.retryAfterSeconds;
+      throw error;
     }
-    throw new Error(data.message);
+    return data;
   };
 
-  const register = async (name, email, password, monthly_income) => {
-    const res = await fetch(`${API_URL}/api/auth/register`, {
+  const sendOtp = async ({ name, email, password, purpose }) =>
+    requestJson("/api/auth/send-otp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, monthly_income })
+      body: JSON.stringify({ name, email, password, purpose }),
     });
-    const data = await res.json();
-    if (res.ok) {
-      skipProfileFetch.current = true;
-      setToken(data.token);
-      setUser(data.user);
-      return true;
-    }
-    throw new Error(data.message || data.error);
+
+  const verifyLogin = async ({ email, password, otp }) => {
+    const data = await requestJson("/api/auth/verify-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, otp }),
+    });
+    skipProfileFetch.current = true;
+    setToken(data.token);
+    setUser(data.user);
+  };
+
+  const verifyRegister = async ({ name, email, password, monthly_income, otp }) => {
+    const data = await requestJson("/api/auth/verify-register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password, monthly_income, otp }),
+    });
+    skipProfileFetch.current = true;
+    setToken(data.token);
+    setUser(data.user);
   };
 
   const logout = () => {
@@ -102,7 +111,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, updateProfile }}>
+    <AuthContext.Provider
+      value={{ user, token, sendOtp, verifyLogin, verifyRegister, logout, updateProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );
