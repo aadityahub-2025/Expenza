@@ -11,9 +11,10 @@ import {
 import { useExpense } from "../context/ExpenseContext";
 import { getLocalDateString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
+import Loader from "./Loader";
 
 export default function BarChartComponent({ mode = "monthly" }) {
-  const { expenses, monthlyExpense, totalIncome } = useExpense();
+  const { expenses, monthlyExpense, totalIncome, isLoading } = useExpense();
 
   let chartData;
   let bars;
@@ -59,6 +60,11 @@ export default function BarChartComponent({ mode = "monthly" }) {
       expense: totals[index] || 0,
     }));
     bars = [{ key: "expense", color: "#4f46e5" }];
+  }
+
+  if (isLoading) return <Loader rows={3} />;
+  if (chartData.every((item) => !Object.values(item).some((value) => typeof value === "number" && value > 0))) {
+    return <p className="text-sm text-slate-400 text-center py-16">No spending data to display.</p>;
   }
 
   return (

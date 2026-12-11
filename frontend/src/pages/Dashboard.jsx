@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import SummaryCard from "../components/SummaryCard";
 import { useExpense } from "../context/ExpenseContext";
 
@@ -13,6 +14,7 @@ import { getLocalDateString, getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
 
 export default function Dashboard() {
+  const { openAddExpense, editExpense } = useOutletContext();
   const { expenses, budgets, totalIncome, totalExpense, monthlyExpense, savings } = useExpense();
   
   // Calculate today's expense
@@ -130,7 +132,7 @@ export default function Dashboard() {
               Recent Transactions
             </h3>
             <div className="text-sm text-slate-500 dark:text-slate-400">
-              <ExpenseTable />
+              <ExpenseTable onEdit={editExpense} onAddExpense={openAddExpense} />
             </div>
           </div>
         </div>

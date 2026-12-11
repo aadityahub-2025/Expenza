@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FaTimes } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { useExpense } from "../context/ExpenseContext";
 import { getLocalDateString } from "../utils/date";
+import { CATEGORY_NAMES } from "../utils/categories";
 
-export default function AddExpenseModal({ open, onClose }) {
-  const { addExpense } = useExpense();
+export default function AddExpenseModal({ open, onClose, expense }) {
+  const { addExpense, updateExpense } = useExpense();
 
   const [form, setForm] = useState({
     title: "",
@@ -13,6 +14,21 @@ export default function AddExpenseModal({ open, onClose }) {
     amount: "",
     date: getLocalDateString(),
   });
+
+  useEffect(() => {
+    if (!open) return;
+    setForm(expense ? {
+      title: expense.title,
+      category: expense.category,
+      amount: String(expense.amount),
+      date: expense.date,
+    } : {
+      title: "",
+      category: "",
+      amount: "",
+      date: getLocalDateString(),
+    });
+  }, [expense, open]);
 
   if (!open) return null;
 
@@ -32,13 +48,22 @@ export default function AddExpenseModal({ open, onClose }) {
       return;
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) {
+    const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(form.date)
+      ? new Date(`${form.date}T00:00:00Z`)
+      : null;
+    if (
+      !parsedDate ||
+      Number.isNaN(parsedDate.getTime()) ||
+      parsedDate.toISOString().slice(0, 10) !== form.date
+    ) {
       toast.error("Please choose a valid date.");
       return;
     }
 
     try {
-      const succeeded = await addExpense(form);
+      const succeeded = expense
+        ? await updateExpense(expense.id, form)
+        : await addExpense(form);
       if (!succeeded) return;
 
       setForm({
@@ -49,22 +74,22 @@ export default function AddExpenseModal({ open, onClose }) {
       });
       onClose();
     } catch (error) {
-      toast.error(error.message || "Failed to add expense.");
+      toast.error(error.message || `Failed to ${expense ? "update" : "add"} expense.`);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50">
+    <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
 
-      <div className="bg-[#151f38] rounded-2xl w-[500px] p-6 border border-slate-700">
+      <div className="bg-white dark:bg-[#1f2937] rounded-2xl w-full max-w-[500px] p-6 border border-slate-200 dark:border-slate-700">
 
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-white">
-            Add Expense
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
+            {expense ? "Edit Expense" : "Add Expense"}
           </h2>
 
           <FaTimes
-            className="cursor-pointer text-white"
+            className="cursor-pointer text-slate-500 dark:text-slate-300"
             onClick={onClose}
           />
         </div>
@@ -77,7 +102,7 @@ export default function AddExpenseModal({ open, onClose }) {
             placeholder="Expense Title"
             value={form.title}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-800 text-white outline-none"
+            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
             required
           />
 
@@ -85,17 +110,13 @@ export default function AddExpenseModal({ open, onClose }) {
             name="category"
             value={form.category}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-800 text-white outline-none"
+            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
             required
           >
             <option value="">Select Category</option>
-            <option>Food</option>
-            <option>Shopping</option>
-            <option>Travel</option>
-            <option>Bills</option>
-            <option>Entertainment</option>
-            <option>Transport</option>
-            <option>Others</option>
+            {CATEGORY_NAMES.map((category) => (
+              <option key={category}>{category}</option>
+            ))}
           </select>
 
           <input
@@ -104,7 +125,7 @@ export default function AddExpenseModal({ open, onClose }) {
             placeholder="Amount"
             value={form.amount}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-800 text-white outline-none"
+            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
             required
           />
 
@@ -113,7 +134,7 @@ export default function AddExpenseModal({ open, onClose }) {
             name="date"
             value={form.date}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-800 text-white outline-none"
+            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
             required
           />
 
@@ -121,7 +142,7 @@ export default function AddExpenseModal({ open, onClose }) {
             type="submit"
             className="w-full bg-indigo-600 hover:bg-indigo-700 py-3 rounded-lg font-bold"
           >
-            Add Expense
+            {expense ? "Save Changes" : "Add Expense"}
           </button>
 
         </form>

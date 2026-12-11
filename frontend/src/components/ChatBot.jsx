@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { FaRobot, FaPaperPlane, FaTimes, FaSpinner } from "react-icons/fa";
+import { FaRobot, FaPaperPlane, FaTimes } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 
@@ -85,7 +85,7 @@ export default function ChatBot() {
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         onClick={() => setOpen(true)}
-        className="fixed bottom-28 right-8 w-16 h-16 rounded-full bg-purple-600 text-white shadow-2xl flex items-center justify-center text-2xl z-50"
+        className="fixed bottom-24 right-4 sm:right-8 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-purple-600 text-white shadow-2xl flex items-center justify-center text-2xl z-50"
       >
         <FaRobot />
       </motion.button>
@@ -96,7 +96,7 @@ export default function ChatBot() {
             initial={{ opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 60 }}
-            className="fixed bottom-28 right-28 w-96 bg-[#151f38] rounded-2xl shadow-2xl border border-slate-700 z-50 overflow-hidden"
+            className="fixed bottom-24 right-4 sm:right-28 w-[calc(100vw-2rem)] sm:w-96 bg-white dark:bg-[#151f38] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden"
           >
             {/* Header */}
             <div className="bg-indigo-600 p-4 flex justify-between items-center">
@@ -117,7 +117,7 @@ export default function ChatBot() {
                   key={index}
                   className={`p-3 rounded-xl ${
                     msg.sender === "AI"
-                      ? "bg-slate-700 text-slate-100"
+                      ? "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-100"
                       : "bg-indigo-600 text-white"
                   }`}
                 >
@@ -126,23 +126,24 @@ export default function ChatBot() {
                 </div>
               ))}
               {loading && (
-                <div className="p-3 rounded-xl bg-slate-700 flex items-center gap-2">
-                  <FaSpinner className="animate-spin text-indigo-400" />
-                  <span className="text-slate-400 text-sm">AI is thinking...</span>
+                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center gap-2" aria-label="AI is typing">
+                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" />
+                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:150ms]" />
+                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:300ms]" />
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
             {/* Input */}
-            <div className="flex border-t border-slate-700">
+            <div className="flex border-t border-slate-200 dark:border-slate-700">
               <input
                 type="text"
                 placeholder="Ask about expenses, budget, savings..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 disabled={loading}
-                className="flex-1 bg-transparent p-4 outline-none text-white placeholder-slate-500 disabled:opacity-50"
+                className="flex-1 bg-transparent p-4 outline-none text-slate-800 dark:text-white placeholder-slate-500 disabled:opacity-50"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !loading) sendMessage();
                 }}

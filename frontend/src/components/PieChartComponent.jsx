@@ -9,9 +9,10 @@ import {
 
 import { useExpense } from "../context/ExpenseContext";
 import { getCategoryMeta } from "../utils/categories";
+import Loader from "./Loader";
 
 export default function PieChartComponent() {
-  const { expenses } = useExpense();
+  const { expenses, isLoading } = useExpense();
 
   const categoryData = Object.values(
     expenses.reduce((acc, item) => {
@@ -27,6 +28,11 @@ export default function PieChartComponent() {
       return acc;
     }, {})
   );
+
+  if (isLoading) return <Loader rows={3} />;
+  if (categoryData.length === 0) {
+    return <p className="text-sm text-slate-400 text-center py-16">No category data to display.</p>;
+  }
 
   return (
     <ResponsiveContainer width="100%" height={250}>

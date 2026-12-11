@@ -9,6 +9,7 @@ const ExpenseContext = createContext();
 export const ExpenseProvider = ({ children }) => {
   const [expenses, setExpenses] = useState([]);
   const [budgets, setBudgets] = useState({});
+  const [isLoading, setIsLoading] = useState(false);
   const { token, user } = useAuth();
 
   useEffect(() => {
@@ -22,6 +23,7 @@ export const ExpenseProvider = ({ children }) => {
   }, [token]);
 
   const fetchExpenses = async () => {
+    setIsLoading(true);
     try {
       const res = await fetch(`${API_URL}/api/expenses`, {
         headers: { Authorization: `Bearer ${token}` }
@@ -32,6 +34,8 @@ export const ExpenseProvider = ({ children }) => {
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -94,6 +98,36 @@ export const ExpenseProvider = ({ children }) => {
     }
   };
 
+  const updateExpense = async (id, expense) => {
+    try {
+      const res = await fetch(`${API_URL}/api/expenses/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: expense.title,
+          category: expense.category,
+          amount: Number(expense.amount),
+          date: expense.date,
+        }),
+      });
+      if (res.ok) {
+        const updatedExpense = await res.json();
+        setExpenses((prev) =>
+          prev.map((item) => (item.id === id ? updatedExpense : item))
+        );
+        return true;
+      }
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || data.error || "Failed to update expense");
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
+  };
+
   const updateBudget = async (category, amount) => {
     try {
       const res = await fetch(`${API_URL}/api/budgets`, {
@@ -128,7 +162,9 @@ export const ExpenseProvider = ({ children }) => {
       value={{
         expenses,
         budgets,
+        isLoading,
         addExpense,
+        updateExpense,
         deleteExpense,
         updateBudget,
         totalIncome,

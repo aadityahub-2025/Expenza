@@ -22,11 +22,11 @@ const menu = [
   { name: "Settings", icon: <FaCog />, path: "/settings" },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ open, onClose }) => {
   const { logout } = useAuth();
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 bg-white dark:bg-[#1f2937] border-r border-slate-100 dark:border-slate-800 flex flex-col transition-colors">
+    <aside className={`fixed left-0 top-0 h-screen w-64 bg-white dark:bg-[#1f2937] border-r border-slate-100 dark:border-slate-800 flex flex-col transition-transform z-40 ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
       <div className="p-6">
         <div className="flex items-center gap-3 mb-10">
           <div className="bg-indigo-600 text-white p-2 rounded-lg flex items-center justify-center w-8 h-8 font-bold">
@@ -42,6 +42,7 @@ const Sidebar = () => {
             <NavLink
               key={item.name}
               to={item.path}
+              onClick={onClose}
               className={({ isActive }) =>
                 `group flex items-center gap-4 px-5 py-3.5 rounded-2xl mx-4 transition-all duration-300 text-sm font-semibold relative overflow-hidden ${
                   isActive

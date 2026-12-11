@@ -9,9 +9,10 @@ import {
 } from "recharts";
 
 import { useExpense } from "../context/ExpenseContext";
+import Loader from "./Loader";
 
 export default function LineChartComponent() {
-  const { expenses } = useExpense();
+  const { expenses, isLoading } = useExpense();
 
   const months = Array.from({ length: 6 }, (_, index) => {
     const date = new Date();
@@ -29,6 +30,11 @@ export default function LineChartComponent() {
       .filter((expense) => expense.date.startsWith(month.key))
       .reduce((sum, expense) => sum + Number(expense.amount), 0),
   }));
+
+  if (isLoading) return <Loader rows={3} />;
+  if (chartData.every((item) => item.amount === 0)) {
+    return <p className="text-sm text-slate-400 text-center py-16">No trend data to display.</p>;
+  }
 
   return (
     <ResponsiveContainer width="100%" height={200}>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useExpense } from "../context/ExpenseContext";
 import toast, { Toaster } from 'react-hot-toast';
 import { CATEGORY_NAMES } from "../utils/categories";
+import { formatCurrency } from "../utils/formatCurrency";
 
 export default function BudgetPlanner() {
   const { budgets, updateBudget, expenses } = useExpense();
@@ -52,7 +53,7 @@ export default function BudgetPlanner() {
                   <div>
                     <h3 className="font-semibold text-slate-800 dark:text-slate-200">{category}</h3>
                     <p className={`text-xs mt-1 ${isOver ? 'text-red-500 font-bold' : 'text-slate-500 dark:text-slate-400'}`}>
-                      ₹{spent.toLocaleString()} spent
+                      {formatCurrency(spent)} spent
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1">

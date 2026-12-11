@@ -54,11 +54,11 @@ const Predictions = () => {
     .slice(0, 4);
 
   return (
-    <div className="p-8 text-white bg-[#0b1220] rounded-2xl min-h-[80vh]">
+    <div className="p-4 sm:p-8 text-slate-900 dark:text-white bg-white dark:bg-[#0b1220] border border-slate-100 dark:border-slate-800 rounded-2xl min-h-[80vh]">
       <h1 className="text-4xl font-bold mb-6">AI Expense Prediction</h1>
 
       <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-[#1b2238] p-6 rounded-2xl shadow-lg">
+        <div className="bg-slate-50 dark:bg-[#1b2238] p-6 rounded-2xl shadow-lg">
           <div className="flex items-center gap-3 mb-4">
             <FaRobot className="text-4xl text-cyan-400" />
             <h2 className="text-2xl font-semibold">Next Month Prediction</h2>
@@ -89,7 +89,7 @@ const Predictions = () => {
           )}
         </div>
 
-        <div className="bg-[#1b2238] p-6 rounded-2xl shadow-lg">
+        <div className="bg-slate-50 dark:bg-[#1b2238] p-6 rounded-2xl shadow-lg">
           <div className="flex items-center gap-3 mb-4">
             <FaChartLine className="text-4xl text-pink-400" />
             <h2 className="text-2xl font-semibold">Spending Analysis</h2>

@@ -1,8 +1,12 @@
 import { FaTrash, FaEdit } from "react-icons/fa";
 import { useExpense } from "../context/ExpenseContext";
+import { formatCurrency } from "../utils/formatCurrency";
+import Loader from "./Loader";
 
-export default function ExpenseTable() {
-  const { expenses, deleteExpense } = useExpense();
+export default function ExpenseTable({ onEdit, onAddExpense }) {
+  const { expenses, deleteExpense, isLoading } = useExpense();
+
+  if (isLoading) return <Loader rows={4} />;
 
   return (
     <div className="w-full">
@@ -21,7 +25,12 @@ export default function ExpenseTable() {
             {expenses.length === 0 ? (
               <tr>
                 <td colSpan="5" className="text-center py-8 text-slate-400">
-                  No Expenses Found
+                  <p>No transactions found.</p>
+                  {onAddExpense && (
+                    <button onClick={onAddExpense} className="mt-3 text-indigo-600 dark:text-indigo-400 font-semibold">
+                      Add your first expense
+                    </button>
+                  )}
                 </td>
               </tr>
             ) : (
@@ -33,17 +42,22 @@ export default function ExpenseTable() {
                   <td className="py-4 font-medium text-slate-800 dark:text-slate-200">{expense.title}</td>
                   <td className="py-4">{expense.category}</td>
                   <td className="py-4 text-rose-500 font-semibold">
-                    ₹{Number(expense.amount).toLocaleString()}
+                    {formatCurrency(expense.amount)}
                   </td>
                   <td className="py-4">{expense.date}</td>
                   <td className="py-4">
                     <div className="flex justify-center gap-3">
-                      <button className="text-indigo-400 hover:text-indigo-600 transition-colors">
+                      <button
+                        onClick={() => onEdit?.(expense)}
+                        className="text-indigo-400 hover:text-indigo-600 transition-colors"
+                        aria-label={`Edit ${expense.title}`}
+                      >
                         <FaEdit />
                       </button>
                       <button
                         className="text-rose-400 hover:text-rose-600 transition-colors"
                         onClick={() => deleteExpense(expense.id)}
+                        aria-label={`Delete ${expense.title}`}
                       >
                         <FaTrash />
                       </button>

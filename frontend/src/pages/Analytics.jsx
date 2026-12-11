@@ -3,6 +3,7 @@ import { useExpense } from "../context/ExpenseContext";
 import BarChartComponent from "../components/BarChartComponent";
 import PieChartComponent from "../components/PieChartComponent";
 import { getLocalMonthString } from "../utils/date";
+import { formatCurrency } from "../utils/formatCurrency";
 
 export default function Analytics() {
   const [activeTab, setActiveTab] = useState("Monthly");
@@ -43,12 +44,12 @@ export default function Analytics() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div className="border border-slate-100 dark:border-slate-700 rounded-xl p-6 shadow-sm bg-slate-50 dark:bg-slate-800/50">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">TOTAL INCOME</p>
-            <h3 className="text-2xl font-bold text-emerald-500">₹{totalIncome.toLocaleString()}</h3>
+            <h3 className="text-2xl font-bold text-emerald-500">{formatCurrency(totalIncome)}</h3>
           </div>
           
           <div className="border border-slate-100 dark:border-slate-700 rounded-xl p-6 shadow-sm bg-slate-50 dark:bg-slate-800/50">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">TOTAL EXPENSE</p>
-            <h3 className="text-2xl font-bold text-rose-500">₹{totalExpense.toLocaleString()}</h3>
+            <h3 className="text-2xl font-bold text-rose-500">{formatCurrency(totalExpense)}</h3>
           </div>
         </div>
         
