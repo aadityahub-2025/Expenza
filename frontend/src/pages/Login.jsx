@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Illustration from "../components/Illustration";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -87,7 +88,14 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-[#3b4de0] text-white p-12 relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-brand-indigoDark text-white p-12 relative overflow-hidden">
+        <Illustration
+          name="login-hero"
+          alt="Secure finance dashboard with a rising chart and rupee coins"
+          loading="eager"
+          className="absolute inset-0 h-full w-full"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-indigo/70 to-brand-purple/70"></div>
         <div className="absolute inset-0 opacity-10 bg-[linear-gradient(rgba(255,255,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.2)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
 
         <div className="flex items-center gap-2 relative z-10">

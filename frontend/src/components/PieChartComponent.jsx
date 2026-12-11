@@ -10,6 +10,7 @@ import {
 import { useExpense } from "../context/ExpenseContext";
 import { getCategoryMeta } from "../utils/categories";
 import Loader from "./Loader";
+import CategoryIcon from "./CategoryIcon";
 
 export default function PieChartComponent() {
   const { expenses, isLoading } = useExpense();
@@ -52,7 +53,18 @@ export default function PieChartComponent() {
           ))}
         </Pie>
         <Tooltip />
-        <Legend />
+        <Legend
+          content={({ payload }) => (
+            <div className="flex flex-wrap justify-center gap-3 pt-3">
+              {payload?.map((item) => (
+                <span key={item.value} className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
+                  <CategoryIcon category={item.value} className="text-sm" />
+                  {item.value}
+                </span>
+              ))}
+            </div>
+          )}
+        />
       </PieChart>
     </ResponsiveContainer>
   );

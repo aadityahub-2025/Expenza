@@ -4,6 +4,7 @@ import { useExpense } from "../context/ExpenseContext";
 import { getCategoryMeta } from "../utils/categories";
 import { getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
+import Illustration from "../components/Illustration";
 
 export default function AIInsights() {
   const { expenses, budgets, savings, totalIncome } = useExpense();
@@ -95,6 +96,13 @@ export default function AIInsights() {
       </div>
 
       <div className="space-y-4 max-w-3xl">
+        {insights.length === 1 && insights[0].type === "info" && (
+          <Illustration
+            name="empty-insights"
+            alt="A friendly AI lightbulb robot"
+            className="w-full max-w-sm mx-auto rounded-2xl"
+          />
+        )}
         {insights.map((insight, index) => {
           const styles = {
             danger: "bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-800/50 text-red-800 dark:text-red-300",

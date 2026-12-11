@@ -3,6 +3,7 @@ import { FaRobot, FaChartLine } from "react-icons/fa";
 import { useExpense } from "../context/ExpenseContext";
 import { getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
+import Illustration from "../components/Illustration";
 
 const Predictions = () => {
   const { expenses, monthlyExpense, totalIncome } = useExpense();
@@ -55,6 +56,12 @@ const Predictions = () => {
 
   return (
     <div className="p-4 sm:p-8 text-slate-900 dark:text-white bg-white dark:bg-[#0b1220] border border-slate-100 dark:border-slate-800 rounded-2xl min-h-[80vh]">
+      <Illustration
+        name="prediction-banner"
+        alt="Holographic financial forecast over a glowing grid"
+        loading="eager"
+        className="w-full rounded-2xl mb-6 max-h-72"
+      />
       <h1 className="text-4xl font-bold mb-6">AI Expense Prediction</h1>
 
       <div className="grid md:grid-cols-2 gap-6">

@@ -2,6 +2,8 @@ import { FaTrash, FaEdit } from "react-icons/fa";
 import { useExpense } from "../context/ExpenseContext";
 import { formatCurrency } from "../utils/formatCurrency";
 import Loader from "./Loader";
+import Illustration from "./Illustration";
+import CategoryIcon from "./CategoryIcon";
 
 export default function ExpenseTable({ onEdit, onAddExpense }) {
   const { expenses, deleteExpense, isLoading } = useExpense();
@@ -25,7 +27,12 @@ export default function ExpenseTable({ onEdit, onAddExpense }) {
             {expenses.length === 0 ? (
               <tr>
                 <td colSpan="5" className="text-center py-8 text-slate-400">
-                  <p>No transactions found.</p>
+                  <Illustration
+                    name="empty-transactions"
+                    alt="Empty wallet with a magnifying glass"
+                    className="w-full max-w-xs mx-auto rounded-2xl"
+                  />
+                  <p className="mt-3">No transactions found.</p>
                   {onAddExpense && (
                     <button onClick={onAddExpense} className="mt-3 text-indigo-600 dark:text-indigo-400 font-semibold">
                       Add your first expense
@@ -40,7 +47,12 @@ export default function ExpenseTable({ onEdit, onAddExpense }) {
                   className="border-b border-slate-50 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
                 >
                   <td className="py-4 font-medium text-slate-800 dark:text-slate-200">{expense.title}</td>
-                  <td className="py-4">{expense.category}</td>
+                  <td className="py-4">
+                    <span className="inline-flex items-center gap-2">
+                      <CategoryIcon category={expense.category} />
+                      {expense.category}
+                    </span>
+                  </td>
                   <td className="py-4 text-rose-500 font-semibold">
                     {formatCurrency(expense.amount)}
                   </td>

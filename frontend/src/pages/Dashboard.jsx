@@ -12,9 +12,11 @@ import LineChartComponent from "../components/LineChartComponent";
 import ExpenseTable from "../components/ExpenseTable";
 import { getLocalDateString, getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
+import { motion, useReducedMotion } from "framer-motion";
 
 export default function Dashboard() {
   const { openAddExpense, editExpense } = useOutletContext();
+  const reduceMotion = useReducedMotion();
   const { expenses, budgets, totalIncome, totalExpense, monthlyExpense, savings } = useExpense();
   
   // Calculate today's expense
@@ -59,15 +61,32 @@ export default function Dashboard() {
       
       {/* Summary Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <SummaryCard title="TOTAL INCOME" value={formatCurrency(totalIncome)} valueColor="text-green-500" />
-        <SummaryCard title="TOTAL EXPENSE" value={formatCurrency(totalExpense)} valueColor="text-rose-500" />
-        <SummaryCard title="CURRENT BALANCE" value={formatCurrency(savings)} />
-        <SummaryCard title="TODAY'S EXPENSE" value={formatCurrency(todaysExpense)} />
+        {[
+          ["TOTAL INCOME", totalIncome, "text-green-500"],
+          ["TOTAL EXPENSE", totalExpense, "text-rose-500"],
+          ["CURRENT BALANCE", savings, ""],
+          ["TODAY'S EXPENSE", todaysExpense, ""],
+          ["MONTHLY EXPENSE", monthlyExpense, ""],
+          ["SAVINGS", savings, ""],
+          ["BUDGET REMAINING", budgetRemaining, ""],
+          ["TRANSACTIONS", expenses.length, ""],
+        ].map(([title, amount, color], index) => (
+          <motion.div
+            key={title}
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : index * 0.06 }}
+          >
+            <SummaryCard
+              title={title}
+              value={amount === null ? "Not set" : String(amount)}
+              numericValue={amount === null ? undefined : amount}
+              formatValue={title === "TRANSACTIONS" ? undefined : formatCurrency}
+              valueColor={color}
+            />
+          </motion.div>
+        ))}
         
-        <SummaryCard title="MONTHLY EXPENSE" value={formatCurrency(monthlyExpense)} />
-        <SummaryCard title="SAVINGS" value={formatCurrency(savings)} />
-        <SummaryCard title="BUDGET REMAINING" value={budgetRemaining === null ? "Not set" : formatCurrency(budgetRemaining)} />
-        <SummaryCard title="TRANSACTIONS" value={expenses.length.toString()} />
       </div>
 
       {/* Main Charts */}

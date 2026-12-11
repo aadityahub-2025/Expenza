@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import Illustration from "./Illustration";
 import {
   FaChartPie,
   FaWallet,
@@ -29,9 +30,13 @@ const Sidebar = ({ open, onClose }) => {
     <aside className={`fixed left-0 top-0 h-screen w-64 bg-white dark:bg-[#1f2937] border-r border-slate-100 dark:border-slate-800 flex flex-col transition-transform z-40 ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
       <div className="p-6">
         <div className="flex items-center gap-3 mb-10">
-          <div className="bg-indigo-600 text-white p-2 rounded-lg flex items-center justify-center w-8 h-8 font-bold">
-            E
-          </div>
+          <Illustration
+            name="logo"
+            alt="Expenza logo"
+            publicFile
+            loading="eager"
+            className="w-10 h-10 rounded-xl"
+          />
           <h1 className="text-xl font-bold text-slate-800 dark:text-white">
             Expenza
           </h1>

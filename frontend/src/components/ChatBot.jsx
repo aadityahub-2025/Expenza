@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { FaRobot, FaPaperPlane, FaTimes } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
+import { FaPaperPlane, FaTimes } from "react-icons/fa";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import Illustration from "./Illustration";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -11,6 +12,7 @@ export default function ChatBot() {
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
   const { token } = useAuth();
+  const reduceMotion = useReducedMotion();
 
   const [messages, setMessages] = useState([
     {
@@ -82,27 +84,38 @@ export default function ChatBot() {
     <>
       {/* Floating Chat Button */}
       <motion.button
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
+        whileHover={reduceMotion ? undefined : { scale: 1.1 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.9 }}
         onClick={() => setOpen(true)}
         className="fixed bottom-24 right-4 sm:right-8 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-purple-600 text-white shadow-2xl flex items-center justify-center text-2xl z-50"
       >
-        <FaRobot />
+        <Illustration
+          name="chatbot-avatar"
+          alt="Expenza AI assistant"
+          loading="eager"
+          className="w-full h-full rounded-full"
+        />
       </motion.button>
 
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 60 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 60 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 60 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 60 }}
             className="fixed bottom-24 right-4 sm:right-28 w-[calc(100vw-2rem)] sm:w-96 bg-white dark:bg-[#151f38] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden"
           >
             {/* Header */}
             <div className="bg-indigo-600 p-4 flex justify-between items-center">
-              <h2 className="font-bold text-lg">
-                🤖 AI Assistant
-              </h2>
+              <div className="flex items-center gap-3">
+                <Illustration
+                  name="chatbot-avatar"
+                  alt=""
+                  loading="eager"
+                  className="w-10 h-10 rounded-full"
+                />
+                <h2 className="font-bold text-lg">AI Assistant</h2>
+              </div>
 
               <FaTimes
                 className="cursor-pointer"
@@ -121,7 +134,17 @@ export default function ChatBot() {
                       : "bg-indigo-600 text-white"
                   }`}
                 >
-                  <strong>{msg.sender}</strong>
+                  <div className="flex items-center gap-2">
+                    {msg.sender === "AI" && (
+                      <Illustration
+                        name="chatbot-avatar"
+                        alt=""
+                        loading="lazy"
+                        className="w-7 h-7 rounded-full"
+                      />
+                    )}
+                    <strong>{msg.sender}</strong>
+                  </div>
                   <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                 </div>
               ))}

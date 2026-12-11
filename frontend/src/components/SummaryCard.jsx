@@ -1,8 +1,15 @@
+import CountUp from "react-countup";
+import { useReducedMotion } from "framer-motion";
+
 export default function SummaryCard({
   title,
   value,
-  valueColor = "text-slate-800 dark:text-slate-100"
+  valueColor = "text-slate-800 dark:text-slate-100",
+  numericValue,
+  formatValue,
 }) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <div className="relative overflow-hidden bg-white/70 dark:bg-[#1f2937]/70 backdrop-blur-md rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-center transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl hover:border-indigo-200 dark:hover:border-indigo-900 group cursor-default">
       
@@ -14,7 +21,13 @@ export default function SummaryCard({
           {title}
         </p>
         <h2 className={`text-3xl font-extrabold tracking-tight ${valueColor} drop-shadow-sm`}>
-          {value}
+          {numericValue === undefined ? value : (
+            <CountUp
+              end={numericValue}
+              duration={reduceMotion ? 0 : 0.8}
+              formattingFn={formatValue}
+            />
+          )}
         </h2>
       </div>
     </div>
