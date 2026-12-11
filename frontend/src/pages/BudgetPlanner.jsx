@@ -1,11 +1,7 @@
 import { useState, useEffect } from "react";
 import { useExpense } from "../context/ExpenseContext";
 import toast, { Toaster } from 'react-hot-toast';
-
-const CATEGORIES = [
-  "Food", "Shopping", "Travel", "Bills", 
-  "Entertainment", "Transport", "Others"
-];
+import { CATEGORY_NAMES } from "../utils/categories";
 
 export default function BudgetPlanner() {
   const { budgets, updateBudget, expenses } = useExpense();
@@ -20,12 +16,17 @@ export default function BudgetPlanner() {
   };
 
   const handleSave = async () => {
-    for (const category of CATEGORIES) {
-      if (localBudgets[category] !== undefined && localBudgets[category] !== budgets[category]) {
-        await updateBudget(category, localBudgets[category]);
-      }
+    try {
+      const changes = CATEGORY_NAMES.filter(
+        (category) => Number(localBudgets[category] ?? 0) !== Number(budgets[category] ?? 0)
+      );
+      await Promise.all(
+        changes.map((category) => updateBudget(category, Number(localBudgets[category] ?? 0)))
+      );
+      toast.success("Budgets saved successfully!");
+    } catch (error) {
+      toast.error(error.message || "Failed to save one or more budgets.");
     }
-    toast.success("Budgets saved successfully!");
   };
 
   const getCategorySpent = (category) => {
@@ -39,9 +40,9 @@ export default function BudgetPlanner() {
       <Toaster position="top-right" />
       <div className="bg-white dark:bg-[#1f2937] rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-8 transition-colors">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {CATEGORIES.map((category) => {
+          {CATEGORY_NAMES.map((category) => {
             const spent = getCategorySpent(category);
-            const limit = localBudgets[category] || 0;
+            const limit = Number(localBudgets[category] ?? 0);
             const progress = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;
             const isOver = limit > 0 && spent > limit;
 
@@ -59,7 +60,7 @@ export default function BudgetPlanner() {
                       type="number"
                       placeholder="Set limit"
                       className="w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-indigo-400 dark:focus:border-indigo-500 text-right shadow-inner dark:text-slate-200 transition-colors"
-                      value={localBudgets[category] || ""}
+                      value={localBudgets[category] ?? ""}
                       onChange={(e) => handleLimitChange(category, e.target.value)}
                     />
                   </div>

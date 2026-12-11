@@ -10,9 +10,10 @@ import LineChartComponent from "../components/LineChartComponent";
 // Minimal expense table placeholder if we don't have the new one yet
 import ExpenseTable from "../components/ExpenseTable";
 import { getLocalDateString, getLocalMonthString } from "../utils/date";
+import { formatCurrency } from "../utils/formatCurrency";
 
 export default function Dashboard() {
-  const { expenses, totalIncome, totalExpense, savings } = useExpense();
+  const { expenses, budgets, totalIncome, totalExpense, monthlyExpense, savings } = useExpense();
   
   // Calculate today's expense
   const today = getLocalDateString();
@@ -22,23 +23,48 @@ export default function Dashboard() {
 
   // Calculate monthly expense
   const currentMonth = getLocalMonthString();
-  const monthlyExpense = expenses
-    .filter(e => e.date.startsWith(currentMonth))
-    .reduce((sum, item) => sum + item.amount, 0);
+  const priorMonthDate = new Date();
+  priorMonthDate.setDate(1);
+  priorMonthDate.setMonth(priorMonthDate.getMonth() - 1);
+  const priorMonth = `${priorMonthDate.getFullYear()}-${String(priorMonthDate.getMonth() + 1).padStart(2, "0")}`;
+  const priorMonthExpense = expenses
+    .filter((expense) => expense.date.startsWith(priorMonth))
+    .reduce((sum, item) => sum + Number(item.amount), 0);
+  const categoryTotals = expenses
+    .filter((expense) => expense.date.startsWith(currentMonth))
+    .reduce((totals, expense) => {
+      totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
+      return totals;
+    }, {});
+  const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+  const budgetCategories = Object.entries(budgets).filter(([, limit]) => Number(limit) > 0);
+  const budgetRemaining = budgetCategories.length
+    ? budgetCategories.reduce((sum, [category, limit]) => sum - (categoryTotals[category] || 0) + Number(limit), 0)
+    : null;
+  const change = priorMonthExpense
+    ? ((monthlyExpense - priorMonthExpense) / priorMonthExpense) * 100
+    : null;
+  const insightText = monthlyExpense === 0
+    ? "Add your first expense this month to see a personalized spending insight."
+    : `You spent ${formatCurrency(monthlyExpense)} this month, ${
+        change === null
+          ? "with no last-month comparison available"
+          : `${Math.abs(change).toFixed(1)}% ${change >= 0 ? "more" : "less"} than last month`
+      }. ${topCategory ? `${topCategory[0]} is your top category at ${formatCurrency(topCategory[1])}.` : ""}`;
 
   return (
     <div className="space-y-8 animate-[fadeIn_0.5s_ease-out]">
       
       {/* Summary Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <SummaryCard title="TOTAL INCOME" value={`₹${totalIncome.toLocaleString()}`} valueColor="text-green-500" />
-        <SummaryCard title="TOTAL EXPENSE" value={`₹${totalExpense.toLocaleString()}`} valueColor="text-rose-500" />
-        <SummaryCard title="CURRENT BALANCE" value={`₹${savings.toLocaleString()}`} />
-        <SummaryCard title="TODAY'S EXPENSE" value={`₹${todaysExpense.toLocaleString()}`} />
+        <SummaryCard title="TOTAL INCOME" value={formatCurrency(totalIncome)} valueColor="text-green-500" />
+        <SummaryCard title="TOTAL EXPENSE" value={formatCurrency(totalExpense)} valueColor="text-rose-500" />
+        <SummaryCard title="CURRENT BALANCE" value={formatCurrency(savings)} />
+        <SummaryCard title="TODAY'S EXPENSE" value={formatCurrency(todaysExpense)} />
         
-        <SummaryCard title="MONTHLY EXPENSE" value={`₹${monthlyExpense.toLocaleString()}`} />
-        <SummaryCard title="SAVINGS" value={`₹${savings.toLocaleString()}`} />
-        <SummaryCard title="BUDGET REMAINING" value="₹0" />
+        <SummaryCard title="MONTHLY EXPENSE" value={formatCurrency(monthlyExpense)} />
+        <SummaryCard title="SAVINGS" value={formatCurrency(savings)} />
+        <SummaryCard title="BUDGET REMAINING" value={budgetRemaining === null ? "Not set" : formatCurrency(budgetRemaining)} />
         <SummaryCard title="TRANSACTIONS" value={expenses.length.toString()} />
       </div>
 
@@ -59,7 +85,7 @@ export default function Dashboard() {
             Income vs Expense
           </h3>
           <div className="flex items-center justify-center h-full">
-            <BarChartComponent />
+            <BarChartComponent mode="incomeExpense" />
           </div>
         </div>
       </div>
@@ -83,7 +109,7 @@ export default function Dashboard() {
               Weekly Spending
             </h3>
             <div className="flex items-center justify-center h-full">
-              <BarChartComponent />
+              <BarChartComponent mode="weekly" />
             </div>
           </div>
         </div>
@@ -94,7 +120,7 @@ export default function Dashboard() {
               ✨ AI Insights
             </h3>
             <p className="text-white/90 text-sm leading-relaxed">
-              Your spending is well optimized this week! You've saved 15% more compared to last month. Keep it up!
+              {insightText}
             </p>
           </div>
 

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
+import { getLocalMonthString } from "../utils/date";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -105,16 +106,22 @@ export const ExpenseProvider = ({ children }) => {
       });
       if (res.ok) {
         setBudgets(prev => ({ ...prev, [category]: Number(amount) }));
+        return true;
       }
+      throw new Error("Failed to save budget");
     } catch (err) {
       console.error(err);
+      throw err;
     }
   };
 
 
   const totalExpense = expenses.reduce((sum, item) => sum + item.amount, 0);
+  const monthlyExpense = expenses
+    .filter((item) => item.date.startsWith(getLocalMonthString()))
+    .reduce((sum, item) => sum + Number(item.amount), 0);
   const totalIncome = user?.monthly_income || 0; 
-  const savings = totalIncome - totalExpense;
+  const savings = totalIncome - monthlyExpense;
 
   return (
     <ExpenseContext.Provider
@@ -126,6 +133,7 @@ export const ExpenseProvider = ({ children }) => {
         updateBudget,
         totalIncome,
         totalExpense,
+        monthlyExpense,
         savings,
       }}
     >

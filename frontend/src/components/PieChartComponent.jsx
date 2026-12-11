@@ -8,16 +8,7 @@ import {
 } from "recharts";
 
 import { useExpense } from "../context/ExpenseContext";
-
-const COLORS = [
-  "#3b82f6",
-  "#10b981",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#06b6d4",
-  "#ec4899",
-];
+import { getCategoryMeta } from "../utils/categories";
 
 export default function PieChartComponent() {
   const { expenses } = useExpense();
@@ -47,10 +38,10 @@ export default function PieChartComponent() {
           outerRadius={80}
           label
         >
-          {categoryData.map((entry, index) => (
+          {categoryData.map((entry) => (
             <Cell
-              key={index}
-              fill={COLORS[index % COLORS.length]}
+              key={entry.name}
+              fill={getCategoryMeta(entry.name).color}
             />
           ))}
         </Pie>
