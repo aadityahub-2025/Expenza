@@ -27,7 +27,7 @@ export default function ExpenseTable() {
             ) : (
               expenses.map((expense) => (
                 <tr
-                  key={expense._id}
+                  key={expense.id}
                   className="border-b border-slate-50 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
                 >
                   <td className="py-4 font-medium text-slate-800 dark:text-slate-200">{expense.title}</td>
@@ -43,7 +43,7 @@ export default function ExpenseTable() {
                       </button>
                       <button
                         className="text-rose-400 hover:text-rose-600 transition-colors"
-                        onClick={() => deleteExpense(expense._id)}
+                        onClick={() => deleteExpense(expense.id)}
                       >
                         <FaTrash />
                       </button>

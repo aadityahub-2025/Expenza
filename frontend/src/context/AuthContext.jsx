@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -8,12 +8,17 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem("token") || null);
+  const skipProfileFetch = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (token) {
       localStorage.setItem("token", token);
-      fetchUserProfile();
+      if (skipProfileFetch.current) {
+        skipProfileFetch.current = false;
+      } else {
+        fetchUserProfile();
+      }
     } else {
       localStorage.removeItem("token");
       setUser(null);
@@ -28,12 +33,11 @@ export const AuthProvider = ({ children }) => {
       if (res.ok) {
         const data = await res.json();
         setUser(data);
-      } else {
+      } else if (res.status === 401) {
         logout();
       }
     } catch (err) {
       console.error(err);
-      logout();
     }
   };
 
@@ -45,9 +49,9 @@ export const AuthProvider = ({ children }) => {
     });
     const data = await res.json();
     if (res.ok) {
+      skipProfileFetch.current = true;
       setToken(data.token);
       setUser(data.user);
-      localStorage.setItem("isAuthenticated", "true");
       return true;
     }
     throw new Error(data.message);
@@ -61,9 +65,9 @@ export const AuthProvider = ({ children }) => {
     });
     const data = await res.json();
     if (res.ok) {
+      skipProfileFetch.current = true;
       setToken(data.token);
       setUser(data.user);
-      localStorage.setItem("isAuthenticated", "true");
       return true;
     }
     throw new Error(data.message || data.error);
@@ -72,7 +76,6 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem("isAuthenticated");
     navigate("/login");
   };
 

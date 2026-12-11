@@ -65,10 +65,14 @@ export const ExpenseProvider = ({ children }) => {
       });
       if (res.ok) {
         const newExpense = await res.json();
-        setExpenses([newExpense, ...expenses]);
+        setExpenses((prev) => [newExpense, ...prev]);
+        return true;
       }
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.message || data.error || "Failed to add expense");
     } catch (err) {
       console.error(err);
+      throw err;
     }
   };
 
@@ -79,10 +83,13 @@ export const ExpenseProvider = ({ children }) => {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.ok) {
-        setExpenses((prev) => prev.filter((item) => item._id !== id));
+        setExpenses((prev) => prev.filter((item) => item.id !== id));
+        return true;
       }
+      throw new Error("Failed to delete expense");
     } catch (err) {
       console.error(err);
+      throw err;
     }
   };
 

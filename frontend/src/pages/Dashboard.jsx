@@ -9,18 +9,19 @@ import LineChartComponent from "../components/LineChartComponent";
 
 // Minimal expense table placeholder if we don't have the new one yet
 import ExpenseTable from "../components/ExpenseTable";
+import { getLocalDateString, getLocalMonthString } from "../utils/date";
 
 export default function Dashboard() {
   const { expenses, totalIncome, totalExpense, savings } = useExpense();
   
   // Calculate today's expense
-  const today = new Date().toISOString().split('T')[0];
+  const today = getLocalDateString();
   const todaysExpense = expenses
     .filter(e => e.date === today)
     .reduce((sum, item) => sum + item.amount, 0);
 
   // Calculate monthly expense
-  const currentMonth = today.substring(0, 7);
+  const currentMonth = getLocalMonthString();
   const monthlyExpense = expenses
     .filter(e => e.date.startsWith(currentMonth))
     .reduce((sum, item) => sum + item.amount, 0);

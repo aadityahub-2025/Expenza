@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { FaTimes } from "react-icons/fa";
+import toast from "react-hot-toast";
 import { useExpense } from "../context/ExpenseContext";
+import { getLocalDateString } from "../utils/date";
 
 export default function AddExpenseModal({ open, onClose }) {
   const { addExpense } = useExpense();
@@ -9,7 +11,7 @@ export default function AddExpenseModal({ open, onClose }) {
     title: "",
     category: "",
     amount: "",
-    date: "",
+    date: getLocalDateString(),
   });
 
   if (!open) return null;
@@ -21,19 +23,34 @@ export default function AddExpenseModal({ open, onClose }) {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    addExpense(form);
+    const amount = Number(form.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error("Amount must be greater than zero.");
+      return;
+    }
 
-    setForm({
-      title: "",
-      category: "",
-      amount: "",
-      date: "",
-    });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.date)) {
+      toast.error("Please choose a valid date.");
+      return;
+    }
 
-    onClose();
+    try {
+      const succeeded = await addExpense(form);
+      if (!succeeded) return;
+
+      setForm({
+        title: "",
+        category: "",
+        amount: "",
+        date: getLocalDateString(),
+      });
+      onClose();
+    } catch (error) {
+      toast.error(error.message || "Failed to add expense.");
+    }
   };
 
   return (

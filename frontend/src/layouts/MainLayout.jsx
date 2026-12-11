@@ -3,6 +3,8 @@ import { useState } from "react";
 import Sidebar from "../components/Sidebar";
 import TopNavbar from "../components/TopNavbar";
 import AddExpenseModal from "../components/AddExpenseModal";
+import ChatBot from "../components/ChatBot";
+import FloatingButton from "../components/FloatingButton";
 
 const MainLayout = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -20,6 +22,8 @@ const MainLayout = () => {
       </div>
 
       <AddExpenseModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
+      <FloatingButton onClick={() => setIsModalOpen(true)} />
+      <ChatBot />
     </div>
   );
 };

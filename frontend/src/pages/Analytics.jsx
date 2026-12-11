@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useExpense } from "../context/ExpenseContext";
 import BarChartComponent from "../components/BarChartComponent";
 import PieChartComponent from "../components/PieChartComponent";
+import { getLocalMonthString } from "../utils/date";
 
 export default function Analytics() {
   const [activeTab, setActiveTab] = useState("Monthly");
   const { expenses, totalIncome, totalExpense } = useExpense();
 
-  const thisMonthExpenses = expenses.filter(e => e.date.startsWith(new Date().toISOString().substring(0, 7)));
+  const thisMonthExpenses = expenses.filter(e => e.date.startsWith(getLocalMonthString()));
 
   return (
     <div className="space-y-6">
