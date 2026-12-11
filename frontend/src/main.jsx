@@ -7,6 +7,10 @@ import App from "./App";
 import { ExpenseProvider } from "./context/ExpenseContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AuthProvider } from "./context/AuthContext";
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
 
 import "./index.css";
 import "./App.css";
