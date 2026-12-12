@@ -11,6 +11,7 @@ import { useExpense } from "../context/ExpenseContext";
 import { getCategoryMeta } from "../utils/categories";
 import Loader from "./Loader";
 import CategoryIcon from "./CategoryIcon";
+import { formatCurrency } from "../utils/formatCurrency";
 
 export default function PieChartComponent() {
   const { expenses, isLoading } = useExpense();
@@ -36,14 +37,15 @@ export default function PieChartComponent() {
   }
 
   return (
-    <ResponsiveContainer width="100%" height={250}>
+    <ResponsiveContainer width="100%" height={280}>
       <PieChart>
         <Pie
           data={categoryData}
           dataKey="value"
           nameKey="name"
-          outerRadius={80}
-          label
+          innerRadius={58}
+          outerRadius={88}
+          paddingAngle={3}
         >
           {categoryData.map((entry) => (
             <Cell
@@ -52,7 +54,10 @@ export default function PieChartComponent() {
             />
           ))}
         </Pie>
-        <Tooltip />
+        <Tooltip
+          formatter={(value) => formatCurrency(value)}
+          contentStyle={{ borderRadius: 16, border: "1px solid #e2e8f0", boxShadow: "0 12px 30px rgba(15,23,42,.12)" }}
+        />
         <Legend
           content={({ payload }) => (
             <div className="flex flex-wrap justify-center gap-3 pt-3">

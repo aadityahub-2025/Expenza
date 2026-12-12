@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 const MainLayout = lazy(() => import("./layouts/MainLayout"));
 
+const LandingPage = lazy(() => import("./pages/LandingPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Transactions = lazy(() => import("./pages/Transactions"));
 const Analytics = lazy(() => import("./pages/Analytics"));
@@ -26,11 +27,12 @@ export default function App() {
   return (
     <Suspense fallback={<div className="min-h-screen flex items-center justify-center p-8"><Loader rows={5} /></div>}>
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
         <Route
-          path="/"
+          path="/dashboard"
           element={
             <ProtectedRoute>
               <MainLayout />

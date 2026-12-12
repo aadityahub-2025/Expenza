@@ -87,7 +87,7 @@ export default function Register() {
         monthly_income: monthlyIncome,
         otp: otpInput,
       });
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setErrorMsg(err.message);
     } finally {

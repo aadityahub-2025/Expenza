@@ -14,6 +14,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
     amount: "",
     date: getLocalDateString(),
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -41,10 +42,12 @@ export default function AddExpenseModal({ open, onClose, expense }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setIsSubmitting(true);
 
     const amount = Number(form.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
       toast.error("Amount must be greater than zero.");
+      setIsSubmitting(false);
       return;
     }
 
@@ -57,6 +60,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
       parsedDate.toISOString().slice(0, 10) !== form.date
     ) {
       toast.error("Please choose a valid date.");
+      setIsSubmitting(false);
       return;
     }
 
@@ -75,23 +79,27 @@ export default function AddExpenseModal({ open, onClose, expense }) {
       onClose();
     } catch (error) {
       toast.error(error.message || `Failed to ${expense ? "update" : "add"} expense.`);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-50 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
 
-      <div className="bg-white dark:bg-[#1f2937] rounded-2xl w-full max-w-[500px] p-6 border border-slate-200 dark:border-slate-700">
+      <div role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" className="w-full max-w-[500px] rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-brand-card">
 
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-white">
+          <h2 id="expense-modal-title" className="text-2xl font-bold text-slate-800 dark:text-white">
             {expense ? "Edit Expense" : "Add Expense"}
           </h2>
 
+          <button type="button" aria-label="Close expense dialog">
           <FaTimes
             className="cursor-pointer text-slate-500 dark:text-slate-300"
             onClick={onClose}
           />
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -102,7 +110,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
             placeholder="Expense Title"
             value={form.title}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             required
           />
 
@@ -110,7 +118,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
             name="category"
             value={form.category}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             required
           >
             <option value="">Select Category</option>
@@ -125,7 +133,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
             placeholder="Amount"
             value={form.amount}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             required
           />
 
@@ -134,15 +142,16 @@ export default function AddExpenseModal({ open, onClose, expense }) {
             name="date"
             value={form.date}
             onChange={handleChange}
-            className="w-full p-3 rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white outline-none border border-slate-200 dark:border-slate-700"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             required
           />
 
           <button
             type="submit"
-            className="w-full bg-indigo-600 hover:bg-indigo-700 py-3 rounded-lg font-bold"
+            disabled={isSubmitting}
+            className="w-full rounded-xl bg-brand-indigo py-3 font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {expense ? "Save Changes" : "Add Expense"}
+            {isSubmitting ? "Saving..." : expense ? "Save Changes" : "Add Expense"}
           </button>
 
         </form>

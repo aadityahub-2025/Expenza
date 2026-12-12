@@ -15,6 +15,7 @@ import Loader from "./Loader";
 
 export default function BarChartComponent({ mode = "monthly" }) {
   const { expenses, monthlyExpense, totalIncome, isLoading } = useExpense();
+  const axisColor = document.documentElement.classList.contains("dark") ? "#94a3b8" : "#64748b";
 
   let chartData;
   let bars;
@@ -68,18 +69,22 @@ export default function BarChartComponent({ mode = "monthly" }) {
   }
 
   return (
-    <ResponsiveContainer width="100%" height={200}>
-      <BarChart data={chartData}>
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="label" stroke="#888" />
-        <YAxis stroke="#888" />
-        <Tooltip formatter={(value) => formatCurrency(value)} />
+    <ResponsiveContainer width="100%" height={240}>
+      <BarChart data={chartData} barCategoryGap="30%">
+        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" opacity={0.7} />
+        <XAxis dataKey="label" stroke={axisColor} tickLine={false} axisLine={false} fontSize={12} />
+        <YAxis stroke={axisColor} tickLine={false} axisLine={false} fontSize={12} tickFormatter={(value) => `₹${Math.round(value / 1000)}k`} />
+        <Tooltip
+          formatter={(value) => formatCurrency(value)}
+          cursor={{ fill: "#5B45E8", opacity: 0.06 }}
+          contentStyle={{ borderRadius: 16, border: "1px solid #e2e8f0", boxShadow: "0 12px 30px rgba(15,23,42,.12)" }}
+        />
         {bars.map((bar) => (
           <Bar
             key={bar.key}
             dataKey={bar.key}
             fill={bar.color}
-            radius={[4, 4, 0, 0]}
+            radius={[8, 8, 2, 2]}
           />
         ))}
       </BarChart>

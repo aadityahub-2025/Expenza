@@ -88,7 +88,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setToken(null);
     setUser(null);
-    navigate("/login");
+    navigate("/");
   };
 
   const updateProfile = async (monthly_income) => {

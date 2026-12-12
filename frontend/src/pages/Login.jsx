@@ -78,7 +78,7 @@ export default function Login() {
     setIsLoading(true);
     try {
       await verifyLogin({ email, password, otp: otpInput });
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
