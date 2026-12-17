@@ -1,8 +1,30 @@
 import { FaChevronDown } from "react-icons/fa";
+import { useState } from "react";
 import { useTheme } from "../context/ThemeContext";
+import {
+  getCurrencyPreference,
+  setCurrencyPreference,
+} from "../utils/formatCurrency";
 
 export default function Settings() {
   const { isDarkMode, toggleDarkMode } = useTheme();
+  const [currency, setCurrency] = useState(getCurrencyPreference);
+  const [language, setLanguage] = useState(
+    () => localStorage.getItem("language") || "English"
+  );
+
+  const handleCurrencyChange = (event) => {
+    const nextCurrency = event.target.value;
+    setCurrency(nextCurrency);
+    setCurrencyPreference(nextCurrency);
+  };
+
+  const handleLanguageChange = (event) => {
+    const nextLanguage = event.target.value;
+    setLanguage(nextLanguage);
+    localStorage.setItem("language", nextLanguage);
+    document.documentElement.lang = nextLanguage === "Hindi" ? "hi" : "en";
+  };
 
   return (
     <div className="space-y-6">
@@ -28,13 +50,18 @@ export default function Settings() {
         </div>
 
         {/* Currency */}
-        <div className="p-6 border-b border-slate-100">
-          <h3 className="font-semibold text-slate-800 mb-2">Currency</h3>
+        <div className="p-6 border-b border-slate-100 dark:border-slate-700">
+          <h3 className="font-semibold text-slate-800 dark:text-slate-200 mb-2">Currency</h3>
           <div className="relative max-w-sm">
-            <select className="w-full appearance-none bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-400">
-              <option>₹ Indian Rupee</option>
-              <option>$ US Dollar</option>
-              <option>€ Euro</option>
+            <select
+              value={currency}
+              onChange={handleCurrencyChange}
+              className="w-full appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-400"
+            >
+              <option value="INR">₹ Indian Rupee</option>
+              <option value="USD">$ US Dollar</option>
+              <option value="EUR">€ Euro</option>
+              <option value="GBP">£ British Pound</option>
             </select>
             <FaChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
           </div>
@@ -42,16 +69,20 @@ export default function Settings() {
 
         {/* Language */}
         <div className="p-6">
-          <h3 className="font-semibold text-slate-800 mb-2">Language</h3>
+          <h3 className="font-semibold text-slate-800 dark:text-slate-200 mb-2">Language</h3>
           <div className="relative max-w-sm mb-2">
-            <select className="w-full appearance-none bg-white border border-slate-200 rounded-lg px-4 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-400">
+            <select
+              value={language}
+              onChange={handleLanguageChange}
+              className="w-full appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-400"
+            >
               <option>English</option>
               <option>Spanish</option>
               <option>Hindi</option>
             </select>
             <FaChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none" />
           </div>
-          <p className="text-xs text-slate-400">Note: Language preference is saved but UI is currently English-only.</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500">Language preference is saved; UI translations are not yet available.</p>
         </div>
 
       </div>

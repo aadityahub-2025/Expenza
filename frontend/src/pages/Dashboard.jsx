@@ -1,114 +1,119 @@
-import { useState } from "react";
-import SummaryCard from "../components/SummaryCard";
+import { useOutletContext } from "react-router-dom";
 import { useExpense } from "../context/ExpenseContext";
-
-// Placeholders for charts
+import { useAuth } from "../context/AuthContext";
+import DashboardHeader from "../components/dashboard/DashboardHeader";
+import SummaryGrid from "../components/dashboard/SummaryGrid";
+import AnalyticsCard from "../components/dashboard/AnalyticsCard";
+import RecentTransactions from "../components/dashboard/RecentTransactions";
+import BudgetOverview from "../components/dashboard/BudgetOverview";
+import QuickActions from "../components/dashboard/QuickActions";
 import PieChartComponent from "../components/PieChartComponent";
 import BarChartComponent from "../components/BarChartComponent";
 import LineChartComponent from "../components/LineChartComponent";
-
-// Minimal expense table placeholder if we don't have the new one yet
-import ExpenseTable from "../components/ExpenseTable";
+import { getLocalDateString, getLocalMonthString } from "../utils/date";
+import { formatCurrency } from "../utils/formatCurrency";
 
 export default function Dashboard() {
-  const { expenses, totalIncome, totalExpense, savings } = useExpense();
-  
-  // Calculate today's expense
-  const today = new Date().toISOString().split('T')[0];
-  const todaysExpense = expenses
-    .filter(e => e.date === today)
-    .reduce((sum, item) => sum + item.amount, 0);
+  const { openAddExpense, editExpense } = useOutletContext();
+  const { user } = useAuth();
+  const {
+    expenses,
+    budgets,
+    isLoading,
+    deleteExpense,
+    totalIncome,
+    totalExpense,
+    monthlyExpense,
+    savings,
+  } = useExpense();
 
-  // Calculate monthly expense
-  const currentMonth = today.substring(0, 7);
-  const monthlyExpense = expenses
-    .filter(e => e.date.startsWith(currentMonth))
-    .reduce((sum, item) => sum + item.amount, 0);
+  const today = getLocalDateString();
+  const currentMonth = getLocalMonthString();
+  const todaysExpense = expenses
+    .filter((expense) => expense.date === today)
+    .reduce((sum, expense) => sum + Number(expense.amount), 0);
+
+  const categoryTotals = expenses
+    .filter((expense) => expense.date.startsWith(currentMonth))
+    .reduce((totals, expense) => {
+      totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
+      return totals;
+    }, {});
+  const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
+  const budgetCategories = Object.entries(budgets).filter(([, limit]) => Number(limit) > 0);
+  const budgetRemaining = budgetCategories.length
+    ? budgetCategories.reduce(
+        (sum, [category, limit]) => sum - (categoryTotals[category] || 0) + Number(limit),
+        0
+      )
+    : null;
+
+  const insightText = monthlyExpense === 0
+    ? "Add your first expense this month to see a personalized spending summary."
+    : `${topCategory ? `${topCategory[0]} is your highest-spending category at ${formatCurrency(topCategory[1])}.` : ""} ${
+        todaysExpense > 0 ? `${formatCurrency(todaysExpense)} was spent today.` : "No expenses were recorded today."
+      }`;
 
   return (
-    <div className="space-y-8 animate-[fadeIn_0.5s_ease-out]">
-      
-      {/* Summary Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <SummaryCard title="TOTAL INCOME" value={`₹${totalIncome.toLocaleString()}`} valueColor="text-green-500" />
-        <SummaryCard title="TOTAL EXPENSE" value={`₹${totalExpense.toLocaleString()}`} valueColor="text-rose-500" />
-        <SummaryCard title="CURRENT BALANCE" value={`₹${savings.toLocaleString()}`} />
-        <SummaryCard title="TODAY'S EXPENSE" value={`₹${todaysExpense.toLocaleString()}`} />
-        
-        <SummaryCard title="MONTHLY EXPENSE" value={`₹${monthlyExpense.toLocaleString()}`} />
-        <SummaryCard title="SAVINGS" value={`₹${savings.toLocaleString()}`} />
-        <SummaryCard title="BUDGET REMAINING" value="₹0" />
-        <SummaryCard title="TRANSACTIONS" value={expenses.length.toString()} />
+    <div className="space-y-6">
+      <DashboardHeader userName={user?.name} onAddExpense={openAddExpense} />
+
+      <SummaryGrid
+        savings={savings}
+        totalIncome={totalIncome}
+        totalExpense={totalExpense}
+        monthlyExpense={monthlyExpense}
+        budgetRemaining={budgetRemaining}
+      />
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <AnalyticsCard
+          title="Income vs expense"
+          subtitle="Current-month comparison"
+        >
+          <BarChartComponent mode="incomeExpense" />
+        </AnalyticsCard>
+        <AnalyticsCard
+          title="Expenses by category"
+          subtitle="All recorded transactions"
+        >
+          <PieChartComponent />
+        </AnalyticsCard>
       </div>
 
-      {/* Main Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <div className="bg-white/60 dark:bg-[#1f2937]/60 backdrop-blur-xl p-6 rounded-3xl border border-white/40 dark:border-slate-700/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] min-h-[300px] transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-            Expense by Category
-          </h3>
-          <div className="flex items-center justify-center h-full">
-            <PieChartComponent />
-          </div>
-        </div>
-        <div className="bg-white/60 dark:bg-[#1f2937]/60 backdrop-blur-xl p-6 rounded-3xl border border-white/40 dark:border-slate-700/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] min-h-[300px] transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-purple-500"></span>
-            Income vs Expense
-          </h3>
-          <div className="flex items-center justify-center h-full">
-            <BarChartComponent />
-          </div>
-        </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <AnalyticsCard
+          title="Monthly spending trend"
+          subtitle="Last six months"
+        >
+          <LineChartComponent />
+        </AnalyticsCard>
+        <AnalyticsCard
+          title="Weekly spending"
+          subtitle="Last seven days"
+        >
+          <BarChartComponent mode="weekly" />
+        </AnalyticsCard>
       </div>
 
-      {/* Bottom Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        <div className="space-y-8">
-          <div className="bg-white/60 dark:bg-[#1f2937]/60 backdrop-blur-xl p-6 rounded-3xl border border-white/40 dark:border-slate-700/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] min-h-[250px] transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-              Monthly Trend
-            </h3>
-            <div className="flex items-center justify-center h-full">
-              <LineChartComponent />
-            </div>
-          </div>
-          <div className="bg-white/60 dark:bg-[#1f2937]/60 backdrop-blur-xl p-6 rounded-3xl border border-white/40 dark:border-slate-700/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] min-h-[250px] transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              Weekly Spending
-            </h3>
-            <div className="flex items-center justify-center h-full">
-              <BarChartComponent />
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-8">
-          <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-6 rounded-3xl shadow-lg text-white transform hover:scale-[1.02] transition-transform duration-300">
-            <h3 className="text-sm font-bold mb-2 flex items-center gap-2">
-              ✨ AI Insights
-            </h3>
-            <p className="text-white/90 text-sm leading-relaxed">
-              Your spending is well optimized this week! You've saved 15% more compared to last month. Keep it up!
-            </p>
-          </div>
-
-          <div className="bg-white/60 dark:bg-[#1f2937]/60 backdrop-blur-xl p-6 rounded-3xl border border-white/40 dark:border-slate-700/50 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex-1 transition-all hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
-            <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-6 flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500"></span>
-              Recent Transactions
-            </h3>
-            <div className="text-sm text-slate-500 dark:text-slate-400">
-              <ExpenseTable />
-            </div>
-          </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+        <RecentTransactions
+          expenses={expenses}
+          isLoading={isLoading}
+          onEdit={editExpense}
+          onAddExpense={openAddExpense}
+          onDelete={deleteExpense}
+        />
+        <div className="space-y-6">
+          <BudgetOverview budgets={budgets} expenses={expenses} />
+          <QuickActions onAddExpense={openAddExpense} />
         </div>
       </div>
 
+      <section className="rounded-3xl bg-gradient-to-r from-brand-indigo to-brand-purple p-6 text-white shadow-xl shadow-indigo-200/40 dark:shadow-none">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-100">Financial insight</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/90">{insightText}</p>
+      </section>
     </div>
   );
 }

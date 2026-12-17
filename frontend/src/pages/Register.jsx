@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import emailjs from "@emailjs/browser";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
-const ADMIN_EMAIL = "2k25.cs2e.2511570@gmail.com";
+import Illustration from "../components/Illustration";
 
 export default function Register() {
   const [name, setName] = useState("");
@@ -14,13 +11,12 @@ export default function Register() {
   const [errorMsg, setErrorMsg] = useState("");
 
   const [showOtpForm, setShowOtpForm] = useState(false);
-  const [generatedOtp, setGeneratedOtp] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
 
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { sendOtp, verifyRegister } = useAuth();
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -33,40 +29,10 @@ export default function Register() {
   }, [resendSeconds]);
 
   const requestOtp = async () => {
-    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
-
-    if (!serviceId || !templateId || !publicKey) {
-      throw new Error("EmailJS configuration is missing. Please check the frontend .env file.");
-    }
-
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
-    const templateParams = {
-      to_name: name,
-      to_email: email,
-      otp,
-      purpose: "Account creation",
-      user_email: email,
-      admin_email: ADMIN_EMAIL,
-    };
-
-    emailjs.init({ publicKey });
-    await emailjs.send(serviceId, templateId, templateParams);
-
-    setGeneratedOtp(otp);
+    const data = await sendOtp({ name, email, purpose: "register" });
     setShowOtpForm(true);
-    setResendSeconds(30);
+    setResendSeconds(data.retryAfterSeconds || 30);
     setOtpInput("");
-
-    emailjs.send(serviceId, templateId, {
-      ...templateParams,
-      to_name: "Admin",
-      to_email: ADMIN_EMAIL,
-      purpose: `New user account creation for ${email}`,
-    }).catch((error) => {
-      console.error("Admin OTP notification failed:", error);
-    });
   };
 
   const handleSendOtp = async (e) => {
@@ -82,8 +48,7 @@ export default function Register() {
     try {
       await requestOtp();
     } catch (err) {
-      console.error("EmailJS OTP error:", err);
-      setErrorMsg(err?.text || err.message || "Failed to send OTP email.");
+      setErrorMsg(err.message || "Failed to send OTP email.");
     } finally {
       setIsLoading(false);
     }
@@ -97,8 +62,8 @@ export default function Register() {
     try {
       await requestOtp();
     } catch (err) {
-      console.error("EmailJS resend error:", err);
-      setErrorMsg(err?.text || err.message || "Failed to resend OTP email.");
+      setErrorMsg(err.message || "Failed to resend OTP email.");
+      if (err.retryAfterSeconds) setResendSeconds(err.retryAfterSeconds);
     } finally {
       setIsLoading(false);
     }
@@ -115,12 +80,14 @@ export default function Register() {
 
     setIsLoading(true);
     try {
-      if (otpInput !== generatedOtp) {
-        throw new Error("Invalid OTP. Please try again.");
-      }
-
-      await register(name, email, password, monthlyIncome);
-      navigate("/");
+      await verifyRegister({
+        name,
+        email,
+        password,
+        monthly_income: monthlyIncome,
+        otp: otpInput,
+      });
+      navigate("/dashboard");
     } catch (err) {
       setErrorMsg(err.message);
     } finally {
@@ -131,7 +98,14 @@ export default function Register() {
   return (
     <div className="flex min-h-screen bg-slate-50">
       
-      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-[#3b4de0] text-white p-12 relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between w-1/2 bg-brand-indigoDark text-white p-12 relative overflow-hidden">
+        <Illustration
+          name="register-hero"
+          alt="A growing financial tree emerging from a wallet"
+          loading="eager"
+          className="absolute inset-0 h-full w-full"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-indigo/70 to-brand-purple/70"></div>
         <div className="absolute inset-0 opacity-10 bg-[linear-gradient(rgba(255,255,255,0.2)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.2)_1px,transparent_1px)] bg-[size:40px_40px]"></div>
 
         <div className="flex items-center gap-2 relative z-10">

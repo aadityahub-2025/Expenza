@@ -22,7 +22,7 @@ export default function Profile() {
     try {
       await updateProfile(monthlyIncome);
       setMessage("Profile updated successfully!");
-    } catch (err) {
+    } catch {
       setMessage("Failed to update profile.");
     } finally {
       setIsSaving(false);

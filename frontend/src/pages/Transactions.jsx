@@ -1,8 +1,8 @@
-import { useExpense } from "../context/ExpenseContext";
 import ExpenseTable from "../components/ExpenseTable";
+import { useOutletContext } from "react-router-dom";
 
 export default function Transactions() {
-  const { expenses } = useExpense();
+  const { openAddExpense, editExpense } = useOutletContext();
 
   return (
     <div className="space-y-6">
@@ -11,12 +11,7 @@ export default function Transactions() {
       </div>
 
       <div className="bg-white dark:bg-[#1f2937] p-6 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm transition-colors">
-        <ExpenseTable />
-        {expenses.length === 0 && (
-          <div className="text-center py-10 text-slate-500 dark:text-slate-400">
-            No transactions found. Add a new expense to see it here.
-          </div>
-        )}
+        <ExpenseTable onEdit={editExpense} onAddExpense={openAddExpense} />
       </div>
     </div>
   );

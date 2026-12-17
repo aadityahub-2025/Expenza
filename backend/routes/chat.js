@@ -21,14 +21,16 @@ router.post("/", async (req, res) => {
     const expenses = await Expense.find({ user_id: req.user.id });
     const budgets = await Budget.find({ user_id: req.user.id });
 
-    // Calculate statistics
-    const totalExpense = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const monthlyExpenses = expenses.filter((expense) => expense.date.startsWith(currentMonth));
+    const totalExpense = monthlyExpenses.reduce((sum, exp) => sum + exp.amount, 0);
     const monthlyIncome = user?.monthly_income || 0;
     const savings = monthlyIncome - totalExpense;
 
     // Category totals
     const categoryTotals = {};
-    expenses.forEach((exp) => {
+    monthlyExpenses.forEach((exp) => {
       categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
     });
 
@@ -45,7 +47,7 @@ router.post("/", async (req, res) => {
       savings,
       categoryTotals,
       highestCategory,
-      expenseCount: expenses.length,
+      expenseCount: monthlyExpenses.length,
       budgetCount: budgets.length,
     });
 
@@ -69,19 +71,14 @@ function generateResponse(userMessage, userData) {
     budgetCount,
   } = userData;
 
-  // Greeting responses
-  if (text.includes("hello") || text.includes("hi") || text.includes("hey")) {
-    return `👋 Hello! I'm your AI Expense Assistant. I can see you've made ${expenseCount} transactions so far. What would you like to know about your finances?`;
-  }
-
   // Expense/Spending queries
-  if (text.includes("how much") || text.includes("total expense") || text.includes("spent")) {
-    return `💰 You've spent ₹${totalExpense.toLocaleString()} in total. Your highest spending is in **${highestCategory}** with ₹${categoryTotals[highestCategory]?.toLocaleString() || 0}. Would you like to reduce this?`;
+  if (/\b(?:how much|spent|spending|expense|expenses)\b/.test(text)) {
+    return `💰 You've spent ₹${totalExpense.toLocaleString()} this month. Your highest spending is in **${highestCategory}** with ₹${categoryTotals[highestCategory]?.toLocaleString() || 0}.`;
   }
 
   // Savings queries
-  if (text.includes("how much saving") || text.includes("can i save") || text.includes("savings")) {
-    return `💵 You currently have savings of ₹${savings.toLocaleString()}. ${
+  if (/\b(?:saving|savings|save)\b/.test(text)) {
+    return `💵 Your current-month savings are ₹${savings.toLocaleString()}. ${
       savings > monthlyIncome * 0.2
         ? `✅ Great! You're saving more than 20% of your income.`
         : `⚠️ You might want to increase savings. Aim for 20% of your income (₹${Math.round(monthlyIncome * 0.2).toLocaleString()}).`
@@ -89,12 +86,12 @@ function generateResponse(userMessage, userData) {
   }
 
   // Budget help
-  if (text.includes("budget") || text.includes("limit")) {
+  if (/\b(?:budget|budgets|limit|limits)\b/.test(text)) {
     return `📊 You have ${budgetCount} category budgets set. I recommend using the 50/30/20 rule: 50% for needs, 30% for wants, 20% for savings. Visit Budget Planner to set or adjust your limits!`;
   }
 
   // Income queries
-  if (text.includes("income") || text.includes("earn")) {
+  if (/\b(?:income|earn|salary)\b/.test(text)) {
     return `💼 Your monthly income is ₹${monthlyIncome.toLocaleString()}. ${
       monthlyIncome > 0
         ? `Your expense-to-income ratio is ${((totalExpense / monthlyIncome) * 100).toFixed(1)}%.`
@@ -103,7 +100,7 @@ function generateResponse(userMessage, userData) {
   }
 
   // Category-specific insights
-  if (text.includes("category") || text.includes("spending by")) {
+  if (/\b(?:category|categories)\b/.test(text)) {
     const categories = Object.entries(categoryTotals)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 3)
@@ -113,19 +110,23 @@ function generateResponse(userMessage, userData) {
   }
 
   // Predictions
-  if (text.includes("predict") || text.includes("forecast") || text.includes("next month")) {
+  if (/\b(?:predict|prediction|forecast|next month)\b/.test(text)) {
     const predictedExpense = Math.round(totalExpense * 1.05);
     return `🔮 Based on your spending pattern, next month you'll likely spend around ₹${predictedExpense.toLocaleString()} (5% inflation factor included). Check the Predictions page for detailed analysis!`;
   }
 
   // AI Insights
-  if (text.includes("insight") || text.includes("advice") || text.includes("recommendation")) {
+  if (/\b(?:insight|insights|advice|recommendation)\b/.test(text)) {
     return `🤖 Visit the AI Insights page for personalized financial recommendations based on the 50/30/20 budgeting rule. You'll get smart tips to optimize your spending!`;
   }
 
   // Help request
-  if (text.includes("help") || text.includes("what can you do")) {
+  if (/\b(?:help|what can you do)\b/.test(text)) {
     return `🎯 I can help you with:\n✔ Expense tracking\n✔ Budget planning\n✔ Savings goals\n✔ Spending analysis\n✔ Financial predictions\n\nAsk me anything like "how much did I spend?" or "what's my savings?"`;
+  }
+
+  if (/^(?:hello|hi|hey)\b/.test(text)) {
+    return `👋 Hello! I'm your AI Expense Assistant. I can see you've made ${expenseCount} transactions this month. What would you like to know about your finances?`;
   }
 
   // Default response

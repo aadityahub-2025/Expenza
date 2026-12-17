@@ -1,122 +1,116 @@
-import { useState } from "react";
-import { FaRobot, FaChartLine, FaSync } from "react-icons/fa";
+import { useMemo } from "react";
+import { FaRobot, FaChartLine } from "react-icons/fa";
 import { useExpense } from "../context/ExpenseContext";
+import { getLocalMonthString } from "../utils/date";
+import { formatCurrency } from "../utils/formatCurrency";
+import Illustration from "../components/Illustration";
 
 const Predictions = () => {
-  const { expenses, totalExpense, totalIncome } = useExpense();
-  const [prediction, setPrediction] = useState(null);
+  const { expenses, monthlyExpense, totalIncome } = useExpense();
 
-  // Calculate predictive analytics
-  const calculatePrediction = () => {
-    if (expenses.length === 0) {
-      setPrediction({
+  const prediction = useMemo(() => {
+    const monthlyTotals = expenses.reduce((totals, expense) => {
+      const month = expense.date.slice(0, 7);
+      totals[month] = (totals[month] || 0) + Number(expense.amount);
+      return totals;
+    }, {});
+    const history = Object.entries(monthlyTotals)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-3);
+
+    if (history.length < 3) {
+      return {
+        enoughData: false,
         predicted: 0,
-        current: 0,
-        trend: "No data",
-        savings: totalIncome,
-      });
-      return;
+        trend: "Not enough data",
+        savings: 0,
+        categories: {},
+      };
     }
 
-    // Calculate category-wise spending
-    const categoryTotals = {};
-    expenses.forEach((exp) => {
-      categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
-    });
+    const values = history.map(([, amount]) => amount);
+    const predicted = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const previousAverage = (values[0] + values[1]) / 2;
+    const difference = previousAverage ? (values[2] - previousAverage) / previousAverage : 0;
+    const trend = difference > 0.05 ? "Rising" : difference < -0.05 ? "Falling" : "Stable";
+    const currentMonth = getLocalMonthString();
+    const categories = expenses
+      .filter((expense) => expense.date.startsWith(currentMonth))
+      .reduce((totals, expense) => {
+        totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
+        return totals;
+      }, {});
 
-    // Predict next month (simple average increase of 5% based on inflation trend)
-    const predictedExpense = Math.round(totalExpense * 1.05);
-    const predictedSavings = Math.max(0, totalIncome - predictedExpense);
-    const spendingTrend = totalExpense > 0 ? "Growing" : "No data";
+    return {
+      enoughData: true,
+      predicted,
+      trend,
+      savings: Math.max(0, totalIncome - predicted),
+      categories,
+    };
+  }, [expenses, totalIncome]);
 
-    setPrediction({
-      predicted: predictedExpense,
-      current: totalExpense,
-      trend: spendingTrend,
-      savings: predictedSavings,
-      categories: categoryTotals,
-    });
-  };
-
-  // Auto-calculate on load
-  if (!prediction && expenses.length > 0) {
-    calculatePrediction();
-  }
-
-  const pred = prediction || { predicted: 0, current: 0, trend: "No data", savings: 0, categories: {} };
-
-  const topCategories = Object.entries(pred.categories || {})
+  const topCategories = Object.entries(prediction.categories)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4);
 
   return (
-    <div className="p-8 text-white bg-[#0b1220] rounded-2xl min-h-[80vh]">
-      <h1 className="text-4xl font-bold mb-6">
-        AI Expense Prediction
-      </h1>
+    <div className="p-4 sm:p-8 text-slate-900 dark:text-white bg-white dark:bg-[#0b1220] border border-slate-100 dark:border-slate-800 rounded-2xl min-h-[80vh]">
+      <Illustration
+        name="prediction-banner"
+        alt="Holographic financial forecast over a glowing grid"
+        loading="eager"
+        className="w-full rounded-2xl mb-6 max-h-72"
+      />
+      <h1 className="text-4xl font-bold mb-6">AI Expense Prediction</h1>
 
       <div className="grid md:grid-cols-2 gap-6">
-        {/* Prediction Card */}
-        <div className="bg-[#1b2238] p-6 rounded-2xl shadow-lg">
+        <div className="bg-slate-50 dark:bg-[#1b2238] p-6 rounded-2xl shadow-lg">
           <div className="flex items-center gap-3 mb-4">
             <FaRobot className="text-4xl text-cyan-400" />
             <h2 className="text-2xl font-semibold">Next Month Prediction</h2>
           </div>
 
-          <p className="text-gray-400 mb-4">
-            Based on your current spending of ₹{pred.current.toLocaleString()}, 
-            we predict next month's expenses.
-          </p>
-
-          <div className="space-y-3">
-            <div>
-              <p className="text-sm text-gray-400">Predicted Total Expense</p>
-              <h1 className="text-5xl font-bold text-cyan-400">
-                ₹{pred.predicted.toLocaleString()}
-              </h1>
-            </div>
-            <div>
-              <p className="text-sm text-gray-400">Predicted Savings</p>
-              <p className="text-2xl font-bold text-green-400">
-                ₹{pred.savings.toLocaleString()}
+          {prediction.enoughData ? (
+            <>
+              <p className="text-gray-400 mb-4">
+                Based on the average of your last three months, we predict next month&apos;s expenses.
               </p>
-            </div>
-          </div>
-
-          <button
-            onClick={calculatePrediction}
-            className="mt-6 px-5 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-600 transition flex items-center gap-2"
-          >
-            <FaSync /> Recalculate
-          </button>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm text-gray-400">Predicted Total Expense</p>
+                  <h1 className="text-5xl font-bold text-cyan-400">
+                    {formatCurrency(prediction.predicted)}
+                  </h1>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-400">Predicted Savings</p>
+                  <p className="text-2xl font-bold text-green-400">
+                    {formatCurrency(prediction.savings)}
+                  </p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-gray-300">Not enough data. Add expenses in at least three months to generate a forecast.</p>
+          )}
         </div>
 
-        {/* ML Analysis */}
-        <div className="bg-[#1b2238] p-6 rounded-2xl shadow-lg">
+        <div className="bg-slate-50 dark:bg-[#1b2238] p-6 rounded-2xl shadow-lg">
           <div className="flex items-center gap-3 mb-4">
             <FaChartLine className="text-4xl text-pink-400" />
-            <h2 className="text-2xl font-semibold">ML Analysis</h2>
+            <h2 className="text-2xl font-semibold">Spending Analysis</h2>
           </div>
 
           <ul className="space-y-3 text-sm text-gray-300">
-            {expenses.length > 0 ? (
-              <>
-                <li>✔ Current spending trend: {pred.trend}</li>
-                <li>✔ Predicted increase: ~5% (inflation factor)</li>
-                <li>
-                  ✔ Top category: {topCategories[0]?.[0]} (₹{topCategories[0]?.[1].toLocaleString()})
-                </li>
-                <li>
-                  {pred.savings > totalIncome * 0.2
-                    ? "✔ Savings target ACHIEVABLE"
-                    : "⚠ Savings target NEEDS ATTENTION"}
-                </li>
-                <li className="text-xs text-gray-500 mt-4">
-                  💡 Tip: Based on your {topCategories.length} spending categories
-                </li>
-              </>
+            <li>Current month spending: {formatCurrency(monthlyExpense)}</li>
+            <li>Trend: {prediction.trend}</li>
+            {prediction.enoughData && topCategories[0] ? (
+              <li>
+                Top category: {topCategories[0][0]} ({formatCurrency(topCategories[0][1])})
+              </li>
             ) : (
-              <li className="text-gray-400">Add expenses to see predictions</li>
+              <li>Add more transaction history for category analysis.</li>
             )}
           </ul>
         </div>

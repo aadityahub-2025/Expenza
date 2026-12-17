@@ -1,8 +1,14 @@
 import { FaTrash, FaEdit } from "react-icons/fa";
 import { useExpense } from "../context/ExpenseContext";
+import { formatCurrency } from "../utils/formatCurrency";
+import Loader from "./Loader";
+import Illustration from "./Illustration";
+import CategoryIcon from "./CategoryIcon";
 
-export default function ExpenseTable() {
-  const { expenses, deleteExpense } = useExpense();
+export default function ExpenseTable({ onEdit, onAddExpense }) {
+  const { expenses, deleteExpense, isLoading } = useExpense();
+
+  if (isLoading) return <Loader rows={4} />;
 
   return (
     <div className="w-full">
@@ -21,29 +27,49 @@ export default function ExpenseTable() {
             {expenses.length === 0 ? (
               <tr>
                 <td colSpan="5" className="text-center py-8 text-slate-400">
-                  No Expenses Found
+                  <Illustration
+                    name="empty-transactions"
+                    alt="Empty wallet with a magnifying glass"
+                    className="w-full max-w-xs mx-auto rounded-2xl"
+                  />
+                  <p className="mt-3">No transactions found.</p>
+                  {onAddExpense && (
+                    <button onClick={onAddExpense} className="mt-3 text-indigo-600 dark:text-indigo-400 font-semibold">
+                      Add your first expense
+                    </button>
+                  )}
                 </td>
               </tr>
             ) : (
               expenses.map((expense) => (
                 <tr
-                  key={expense._id}
+                  key={expense.id}
                   className="border-b border-slate-50 dark:border-slate-800/50 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
                 >
                   <td className="py-4 font-medium text-slate-800 dark:text-slate-200">{expense.title}</td>
-                  <td className="py-4">{expense.category}</td>
+                  <td className="py-4">
+                    <span className="inline-flex items-center gap-2">
+                      <CategoryIcon category={expense.category} />
+                      {expense.category}
+                    </span>
+                  </td>
                   <td className="py-4 text-rose-500 font-semibold">
-                    ₹{Number(expense.amount).toLocaleString()}
+                    {formatCurrency(expense.amount)}
                   </td>
                   <td className="py-4">{expense.date}</td>
                   <td className="py-4">
                     <div className="flex justify-center gap-3">
-                      <button className="text-indigo-400 hover:text-indigo-600 transition-colors">
+                      <button
+                        onClick={() => onEdit?.(expense)}
+                        className="text-indigo-400 hover:text-indigo-600 transition-colors"
+                        aria-label={`Edit ${expense.title}`}
+                      >
                         <FaEdit />
                       </button>
                       <button
                         className="text-rose-400 hover:text-rose-600 transition-colors"
-                        onClick={() => deleteExpense(expense._id)}
+                        onClick={() => deleteExpense(expense.id)}
+                        aria-label={`Delete ${expense.title}`}
                       >
                         <FaTrash />
                       </button>

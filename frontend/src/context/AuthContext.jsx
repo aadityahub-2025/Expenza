@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -8,72 +8,87 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(localStorage.getItem("token") || null);
+  const skipProfileFetch = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
+    let active = true;
     if (token) {
       localStorage.setItem("token", token);
-      fetchUserProfile();
+      if (skipProfileFetch.current) {
+        skipProfileFetch.current = false;
+      } else {
+        fetch(`${API_URL}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+          .then(async (res) => {
+            if (!active) return;
+            if (res.ok) {
+              setUser(await res.json());
+            } else if (res.status === 401) {
+              setToken(null);
+              setUser(null);
+              navigate("/login");
+            }
+          })
+          .catch((err) => {
+            if (active) console.error(err);
+          });
+      }
     } else {
       localStorage.removeItem("token");
       setUser(null);
     }
-  }, [token]);
+    return () => {
+      active = false;
+    };
+  }, [navigate, token]);
 
-  const fetchUserProfile = async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-      } else {
-        logout();
-      }
-    } catch (err) {
-      console.error(err);
-      logout();
+  const requestJson = async (path, options) => {
+    const res = await fetch(`${API_URL}${path}`, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = new Error(data.message || data.error || "Request failed.");
+      error.status = res.status;
+      error.retryAfterSeconds = data.retryAfterSeconds;
+      throw error;
     }
+    return data;
   };
 
-  const login = async (email, password) => {
-    const res = await fetch(`${API_URL}/api/auth/login`, {
+  const sendOtp = async ({ name, email, password, purpose }) =>
+    requestJson("/api/auth/send-otp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ name, email, password, purpose }),
     });
-    const data = await res.json();
-    if (res.ok) {
-      setToken(data.token);
-      setUser(data.user);
-      localStorage.setItem("isAuthenticated", "true");
-      return true;
-    }
-    throw new Error(data.message);
+
+  const verifyLogin = async ({ email, password, otp }) => {
+    const data = await requestJson("/api/auth/verify-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, otp }),
+    });
+    skipProfileFetch.current = true;
+    setToken(data.token);
+    setUser(data.user);
   };
 
-  const register = async (name, email, password, monthly_income) => {
-    const res = await fetch(`${API_URL}/api/auth/register`, {
+  const verifyRegister = async ({ name, email, password, monthly_income, otp }) => {
+    const data = await requestJson("/api/auth/verify-register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, monthly_income })
+      body: JSON.stringify({ name, email, password, monthly_income, otp }),
     });
-    const data = await res.json();
-    if (res.ok) {
-      setToken(data.token);
-      setUser(data.user);
-      localStorage.setItem("isAuthenticated", "true");
-      return true;
-    }
-    throw new Error(data.message || data.error);
+    skipProfileFetch.current = true;
+    setToken(data.token);
+    setUser(data.user);
   };
 
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem("isAuthenticated");
-    navigate("/login");
+    navigate("/");
   };
 
   const updateProfile = async (monthly_income) => {
@@ -99,7 +114,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout, updateProfile }}>
+    <AuthContext.Provider
+      value={{ user, token, sendOtp, verifyLogin, verifyRegister, logout, updateProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );
