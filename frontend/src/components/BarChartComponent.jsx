@@ -7,7 +7,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-
+import { useReducedMotion } from "framer-motion";
 import { useExpense } from "../context/ExpenseContext";
 import { useTheme } from "../context/ThemeContext";
 import { getLocalDateString } from "../utils/date";
@@ -17,10 +17,11 @@ import Loader from "./Loader";
 export default function BarChartComponent({ mode = "monthly", items }) {
   const { expenses, monthlyExpense, totalIncome, isLoading } = useExpense();
   const { isDarkMode } = useTheme();
+  const reduceMotion = useReducedMotion();
   const sourceExpenses = items ?? expenses;
 
-  const axisColor = isDarkMode ? "#94a3b8" : "#64748b";
-  const gridColor = isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
+  const axisColor = isDarkMode ? "#9CA3AF" : "#64748B";
+  const gridColor = isDarkMode ? "rgba(255,255,255,0.06)" : "#E2E8F0";
 
   let chartData;
   let bars;
@@ -38,15 +39,15 @@ export default function BarChartComponent({ mode = "monthly", items }) {
           .reduce((sum, expense) => sum + Number(expense.amount), 0),
       };
     });
-    bars = [{ key: "expense", color: "#a855f7" }];
+    bars = [{ key: "expense", color: isDarkMode ? "#10B981" : "#059669" }];
   } else if (mode === "incomeExpense") {
     chartData = [
       { label: "Income", income: Number(totalIncome || 0) },
       { label: "Expense", expense: monthlyExpense },
     ];
     bars = [
-      { key: "income", color: "#10b981" },
-      { key: "expense", color: "#ec4899" },
+      { key: "income", color: "#22C55E" },
+      { key: "expense", color: "#F87171" },
     ];
   } else {
     const monthNames = [
@@ -65,7 +66,7 @@ export default function BarChartComponent({ mode = "monthly", items }) {
       label,
       expense: totals[index] || 0,
     }));
-    bars = [{ key: "expense", color: "#8b5cf6" }];
+    bars = [{ key: "expense", color: isDarkMode ? "#10B981" : "#059669" }];
   }
 
   if (isLoading) return <Loader rows={3} />;
@@ -74,13 +75,17 @@ export default function BarChartComponent({ mode = "monthly", items }) {
       (item) => !Object.values(item).some((value) => typeof value === "number" && value > 0)
     )
   ) {
-    return <p className="py-16 text-center text-sm text-slate-400">No spending data to display.</p>;
+    return (
+      <p className="py-16 text-center text-sm text-[#64748B] dark:text-[#9CA3AF]">
+        No spending data to display.
+      </p>
+    );
   }
 
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={chartData} barCategoryGap="30%">
-        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={gridColor} />
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
         <XAxis dataKey="label" stroke={axisColor} tickLine={false} axisLine={false} fontSize={12} />
         <YAxis
           stroke={axisColor}
@@ -92,13 +97,13 @@ export default function BarChartComponent({ mode = "monthly", items }) {
         />
         <Tooltip
           formatter={(value) => formatCurrency(value)}
-          cursor={{ fill: isDarkMode ? "rgba(139, 92, 246, 0.1)" : "rgba(99, 102, 241, 0.08)" }}
+          cursor={{ fill: isDarkMode ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)" }}
           contentStyle={{
-            backgroundColor: isDarkMode ? "rgba(18, 20, 48, 0.94)" : "rgba(255, 255, 255, 0.96)",
-            borderRadius: 16,
-            border: isDarkMode ? "1px solid rgba(255,255,255,0.14)" : "1px solid #e2e8f0",
-            color: isDarkMode ? "#f8fafc" : "#0f172a",
-            boxShadow: "0 14px 35px rgba(4,6,22,0.35)",
+            backgroundColor: isDarkMode ? "#151D2B" : "#FFFFFF",
+            borderRadius: 12,
+            border: isDarkMode ? "1px solid rgba(255,255,255,0.08)" : "1px solid #E2E8F0",
+            color: isDarkMode ? "#F9FAFB" : "#0F172A",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
           }}
         />
         {bars.map((bar) => (
@@ -106,7 +111,8 @@ export default function BarChartComponent({ mode = "monthly", items }) {
             key={bar.key}
             dataKey={bar.key}
             fill={bar.color}
-            radius={[8, 8, 2, 2]}
+            isAnimationActive={!reduceMotion}
+            radius={[6, 6, 2, 2]}
           />
         ))}
       </BarChart>

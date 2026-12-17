@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { FaRobot, FaChartLine } from "react-icons/fa";
+import { LuBot, LuTrendingUp } from "react-icons/lu";
 import { useExpense } from "../context/ExpenseContext";
 import { getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
-import Illustration from "../components/Illustration";
+import BentoCard from "../components/ui/BentoCard";
+import Badge from "../components/ui/Badge";
 
 const Predictions = () => {
   const { expenses, monthlyExpense, totalIncome } = useExpense();
@@ -55,106 +56,106 @@ const Predictions = () => {
     .slice(0, 4);
 
   return (
-    <div className="space-y-6">
-      <div className="glass-card relative overflow-hidden p-5 sm:p-6">
-        <div className="relative overflow-hidden rounded-2xl">
-          <Illustration
-            name="prediction-banner"
-            alt="Holographic financial forecast over a glowing grid"
-            loading="eager"
-            className="max-h-64 w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#090d20]/90 via-[#090d20]/35 to-transparent" />
-          <div className="absolute bottom-4 left-5 right-5">
-            <span className="rounded-full border border-violet-300/40 bg-violet-500/30 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              3-Month Rolling Forecast
-            </span>
-            <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
-              AI Expense Prediction
-            </h1>
-          </div>
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#F9FAFB] sm:text-2xl">
+            Expense Predictions
+          </h1>
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF] sm:text-sm">
+            Rolling 3-month spending forecast and trend detection.
+          </p>
         </div>
+        <Badge tone="emerald">3-Month Model</Badge>
       </div>
 
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="glass-card glow-card-violet p-6">
+      <div className="grid gap-4 md:grid-cols-2">
+        <BentoCard variant="featured" className="p-6">
           <div className="mb-4 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500/20 text-xl text-violet-600 dark:text-violet-300">
-              <FaRobot />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/15 text-lg text-[#059669] dark:text-[#34D399]">
+              <LuBot />
             </span>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Next Month Prediction
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F9FAFB]">
+              Next Month Forecast
             </h2>
           </div>
 
           {prediction.enoughData ? (
             <>
-              <p className="mb-5 text-sm text-slate-500 dark:text-slate-300">
-                Based on the average of your latest three months of expenses.
+              <p className="mb-5 text-sm text-[#64748B] dark:text-[#9CA3AF]">
+                Calculated from the average of your latest three monthly expense totals.
               </p>
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                     Predicted Total Expense
                   </p>
-                  <p className="mt-1 text-4xl font-bold text-violet-600 dark:text-violet-300">
+                  <p className="mt-1 text-3xl font-bold tabular-nums text-[#0F172A] dark:text-[#F9FAFB]">
                     {formatCurrency(prediction.predicted)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Predicted Savings
+                  <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
+                    Projected Savings
                   </p>
-                  <p className="mt-1 text-2xl font-bold text-emerald-500">
+                  <p className="mt-1 text-2xl font-bold tabular-nums text-[#16A34A] dark:text-[#22C55E]">
                     {formatCurrency(prediction.savings)}
                   </p>
                 </div>
               </div>
             </>
           ) : (
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="text-sm leading-relaxed text-[#64748B] dark:text-[#9CA3AF]">
               Not enough data. Add expenses in at least three months to generate a forecast.
             </p>
           )}
-        </div>
+        </BentoCard>
 
-        <div className="glass-card p-6">
+        <BentoCard className="p-6">
           <div className="mb-4 flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-500/20 text-xl text-rose-500 dark:text-pink-300">
-              <FaChartLine />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-lg text-[#059669] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#34D399]">
+              <LuTrendingUp />
             </span>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F9FAFB]">
               Spending Analysis
             </h2>
           </div>
 
-          <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
-            <li className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
-              <span>Current month spending</span>
-              <span className="font-bold text-slate-900 dark:text-white">
+          <ul className="space-y-3 text-sm">
+            <li className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+              <span className="text-[#64748B] dark:text-[#9CA3AF]">Current month spending</span>
+              <span className="font-bold tabular-nums text-[#0F172A] dark:text-[#F9FAFB]">
                 {formatCurrency(monthlyExpense)}
               </span>
             </li>
-            <li className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
-              <span>Trend</span>
-              <span className="font-bold text-violet-600 dark:text-violet-300">
+            <li className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+              <span className="text-[#64748B] dark:text-[#9CA3AF]">Trend</span>
+              <Badge
+                tone={
+                  prediction.trend === "Rising"
+                    ? "expense"
+                    : prediction.trend === "Falling"
+                      ? "income"
+                      : "neutral"
+                }
+              >
                 {prediction.trend}
-              </span>
+              </Badge>
             </li>
             {prediction.enoughData && topCategories[0] ? (
-              <li className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
-                <span>Top category</span>
-                <span className="font-bold text-rose-500 dark:text-pink-400">
+              <li className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <span className="text-[#64748B] dark:text-[#9CA3AF]">Top category</span>
+                <span className="font-bold tabular-nums text-[#DC2626] dark:text-[#F87171]">
                   {topCategories[0][0]} ({formatCurrency(topCategories[0][1])})
                 </span>
               </li>
             ) : (
-              <li className="rounded-xl border border-dashed border-slate-300/70 px-4 py-3 text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
+              <li className="rounded-xl border border-dashed border-[#E2E8F0] px-4 py-3 text-xs text-[#64748B] dark:border-white/[0.08] dark:text-[#9CA3AF]">
                 Add more transaction history for category-level forecasts.
               </li>
             )}
           </ul>
-        </div>
+        </BentoCard>
       </div>
     </div>
   );

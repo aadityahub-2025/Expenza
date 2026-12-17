@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FaBars, FaTimes } from "react-icons/fa";
+import { LuMenu, LuMoon, LuSun, LuX } from "react-icons/lu";
+import { useTheme } from "../../context/ThemeContext";
 
 const links = [
   { label: "Home", href: "#home" },
@@ -12,20 +13,23 @@ const links = [
 
 export default function LandingNavbar({ isAuthenticated }) {
   const [open, setOpen] = useState(false);
+  const { isDarkMode, toggleDarkMode } = useTheme();
 
   const closeMenu = () => setOpen(false);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#080b1d]/75 backdrop-blur-2xl">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-[#E2E8F0] bg-white/85 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0B0F19]/85">
       <nav
         aria-label="Main navigation"
-        className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 lg:px-8"
+        className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 lg:px-8"
       >
-        <Link to="/" onClick={closeMenu} className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-500 text-lg font-bold text-white shadow-[0_0_22px_rgba(139,92,246,0.45)]">
+        <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#059669] text-base font-bold text-white dark:bg-[#10B981] dark:text-[#042117]">
             E
           </span>
-          <span className="text-xl font-bold tracking-tight text-white">Expenza</span>
+          <span className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F9FAFB]">
+            Expenza
+          </span>
         </Link>
 
         <div className="hidden items-center gap-7 lg:flex">
@@ -33,27 +37,33 @@ export default function LandingNavbar({ isAuthenticated }) {
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-slate-300 transition hover:text-white"
+              className="text-sm font-medium text-[#64748B] transition hover:text-[#0F172A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]"
             >
               {link.label}
             </a>
           ))}
         </div>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            aria-label={isDarkMode ? "Switch to light theme" : "Switch to dark theme"}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#64748B] dark:border-white/[0.08] dark:bg-[#151D2B] dark:text-[#9CA3AF]"
+          >
+            {isDarkMode ? <LuSun className="text-base text-[#FBBF24]" /> : <LuMoon className="text-base" />}
+          </button>
+
           {isAuthenticated ? (
-            <Link to="/dashboard" className="glass-btn-primary rounded-full px-5 py-2.5">
+            <Link to="/dashboard" className="fintech-btn-primary px-5 py-2">
               Open Dashboard
             </Link>
           ) : (
             <>
-              <Link
-                to="/login"
-                className="rounded-full px-5 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white"
-              >
+              <Link to="/login" className="fintech-btn-secondary px-4 py-2">
                 Sign In
               </Link>
-              <Link to="/register" className="glass-btn-primary rounded-full px-5 py-2.5">
+              <Link to="/register" className="fintech-btn-primary px-5 py-2">
                 Get Started
               </Link>
             </>
@@ -65,48 +75,40 @@ export default function LandingNavbar({ isAuthenticated }) {
           aria-label={open ? "Close navigation" : "Open navigation"}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className="rounded-xl border border-white/15 bg-white/5 p-3 text-slate-200 lg:hidden"
+          className="rounded-xl border border-[#E2E8F0] bg-white p-2.5 text-[#0F172A] dark:border-white/[0.08] dark:bg-[#151D2B] dark:text-[#F9FAFB] lg:hidden"
         >
-          {open ? <FaTimes /> : <FaBars />}
+          {open ? <LuX /> : <LuMenu />}
         </button>
       </nav>
 
       {open && (
-        <div className="border-t border-white/10 bg-[#0d1029]/95 px-5 py-5 backdrop-blur-2xl lg:hidden">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2">
+        <div className="border-t border-[#E2E8F0] bg-white px-5 py-4 dark:border-white/[0.08] dark:bg-[#111827] lg:hidden">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1.5">
             {links.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={closeMenu}
-                className="rounded-xl px-4 py-3 text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white"
+                className="rounded-xl px-3.5 py-2.5 text-sm font-medium text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A] dark:text-[#9CA3AF] dark:hover:bg-white/[0.05] dark:hover:text-[#F9FAFB]"
               >
                 {link.label}
               </a>
             ))}
-            <div className="mt-3 grid grid-cols-2 gap-3">
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
               {isAuthenticated ? (
                 <Link
                   to="/dashboard"
                   onClick={closeMenu}
-                  className="glass-btn-primary col-span-2 py-3 text-center"
+                  className="fintech-btn-primary col-span-2 text-center"
                 >
                   Open Dashboard
                 </Link>
               ) : (
                 <>
-                  <Link
-                    to="/login"
-                    onClick={closeMenu}
-                    className="rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-center text-sm font-semibold text-white"
-                  >
+                  <Link to="/login" onClick={closeMenu} className="fintech-btn-secondary text-center">
                     Sign In
                   </Link>
-                  <Link
-                    to="/register"
-                    onClick={closeMenu}
-                    className="glass-btn-primary py-3 text-center"
-                  >
+                  <Link to="/register" onClick={closeMenu} className="fintech-btn-primary text-center">
                     Get Started
                   </Link>
                 </>

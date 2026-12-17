@@ -7,7 +7,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-
+import { useReducedMotion } from "framer-motion";
 import { useExpense } from "../context/ExpenseContext";
 import { useTheme } from "../context/ThemeContext";
 import { formatCompactCurrency, formatCurrency } from "../utils/formatCurrency";
@@ -16,10 +16,11 @@ import Loader from "./Loader";
 export default function LineChartComponent({ items }) {
   const { expenses, isLoading } = useExpense();
   const { isDarkMode } = useTheme();
+  const reduceMotion = useReducedMotion();
   const sourceExpenses = items ?? expenses;
 
-  const axisColor = isDarkMode ? "#94a3b8" : "#64748b";
-  const gridColor = isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
+  const axisColor = isDarkMode ? "#9CA3AF" : "#64748B";
+  const gridColor = isDarkMode ? "rgba(255,255,255,0.06)" : "#E2E8F0";
 
   const months = Array.from({ length: 6 }, (_, index) => {
     const date = new Date();
@@ -40,13 +41,17 @@ export default function LineChartComponent({ items }) {
 
   if (isLoading) return <Loader rows={3} />;
   if (chartData.every((item) => item.amount === 0)) {
-    return <p className="py-16 text-center text-sm text-slate-400">No trend data to display.</p>;
+    return (
+      <p className="py-16 text-center text-sm text-[#64748B] dark:text-[#9CA3AF]">
+        No trend data to display.
+      </p>
+    );
   }
 
   return (
     <ResponsiveContainer width="100%" height={240}>
       <LineChart data={chartData}>
-        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={gridColor} />
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={gridColor} />
         <XAxis dataKey="label" stroke={axisColor} tickLine={false} axisLine={false} fontSize={12} />
         <YAxis
           stroke={axisColor}
@@ -59,20 +64,21 @@ export default function LineChartComponent({ items }) {
         <Tooltip
           formatter={(value) => formatCurrency(value)}
           contentStyle={{
-            backgroundColor: isDarkMode ? "rgba(18, 20, 48, 0.94)" : "rgba(255, 255, 255, 0.96)",
-            borderRadius: 16,
-            border: isDarkMode ? "1px solid rgba(255,255,255,0.14)" : "1px solid #e2e8f0",
-            color: isDarkMode ? "#f8fafc" : "#0f172a",
-            boxShadow: "0 14px 35px rgba(4,6,22,0.35)",
+            backgroundColor: isDarkMode ? "#151D2B" : "#FFFFFF",
+            borderRadius: 12,
+            border: isDarkMode ? "1px solid rgba(255,255,255,0.08)" : "1px solid #E2E8F0",
+            color: isDarkMode ? "#F9FAFB" : "#0F172A",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
           }}
         />
         <Line
           type="monotone"
           dataKey="amount"
-          stroke="#a78bfa"
-          strokeWidth={3}
-          dot={{ r: 4, fill: "#a78bfa", strokeWidth: 2, stroke: "#ffffff" }}
-          activeDot={{ r: 6 }}
+          stroke="#10B981"
+          strokeWidth={2.5}
+          isAnimationActive={!reduceMotion}
+          dot={{ r: 3.5, fill: "#10B981", strokeWidth: 2, stroke: isDarkMode ? "#0B0F19" : "#FFFFFF" }}
+          activeDot={{ r: 5.5 }}
         />
       </LineChart>
     </ResponsiveContainer>

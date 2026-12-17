@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaBars, FaBell, FaMoon, FaPlus, FaSearch, FaSun } from "react-icons/fa";
+import {
+  LuBell,
+  LuCalendar,
+  LuMenu,
+  LuMoon,
+  LuPlus,
+  LuSearch,
+  LuSun,
+} from "react-icons/lu";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { useExpense } from "../context/ExpenseContext";
@@ -10,15 +18,15 @@ import CategoryIcon from "./CategoryIcon";
 
 const getGreeting = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good Morning";
-  if (hour < 17) return "Good Afternoon";
-  return "Good Evening";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
 };
 
 export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) {
   const { user } = useAuth();
   const { isDarkMode, toggleDarkMode } = useTheme();
-  const { expenses, budgets } = useExpense();
+  const { expenses, budgets, savings, monthlyExpense } = useExpense();
   const navigate = useNavigate();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -29,12 +37,13 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
   const searchBoxRef = useRef(null);
 
   const firstName = (user?.name || "there").trim().split(/\s+/)[0];
-  const monthLabel = new Date().toLocaleDateString("en-US", {
-    month: "long",
+  const todayLabel = new Date().toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
     year: "numeric",
   });
 
-  // Ctrl+K / Cmd+K shortcut for search
   useEffect(() => {
     const handleKeyDown = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -49,7 +58,6 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Close popovers on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (notifRef.current && !notifRef.current.contains(event.target)) {
@@ -113,38 +121,53 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
     searchResults.matchingExpenses.length > 0 || searchResults.matchingBudgets.length > 0;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/60 px-4 py-4 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0b0e24]/55 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* Left Greeting */}
+    <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/80 px-4 py-3.5 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0B0F19]/80 sm:px-6 lg:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Left Greeting + Date + Overview */}
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onMenuClick}
             aria-label="Open navigation"
-            className="rounded-xl border border-slate-200/80 bg-white/80 p-2.5 text-slate-600 backdrop-blur-md dark:border-white/15 dark:bg-white/5 dark:text-slate-200 lg:hidden"
+            className="rounded-xl border border-[#E2E8F0] bg-white p-2.5 text-[#0F172A] dark:border-white/[0.08] dark:bg-[#151D2B] dark:text-[#F9FAFB] lg:hidden"
           >
-            <FaBars />
+            <LuMenu className="text-base" />
           </button>
 
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-              {getGreeting()}, {firstName} <span aria-hidden="true">👋</span>
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-              Here&apos;s your financial summary for{" "}
-              <span className="font-semibold text-violet-600 dark:text-violet-300">
-                {monthLabel}
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg font-bold tracking-tight text-[#0F172A] dark:text-[#F9FAFB] sm:text-xl">
+                {getGreeting()}, {firstName}
+              </h1>
+              <span className="hidden items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#9CA3AF] sm:inline-flex">
+                <LuCalendar className="text-[11px] text-[#059669] dark:text-[#34D399]" />
+                {todayLabel}
               </span>
-              .
+            </div>
+            <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF]">
+              Monthly spend{" "}
+              <span className="font-semibold tabular-nums text-[#0F172A] dark:text-[#F9FAFB]">
+                {formatCurrency(monthlyExpense)}
+              </span>{" "}
+              · Net balance{" "}
+              <span
+                className={`font-semibold tabular-nums ${
+                  savings >= 0
+                    ? "text-[#16A34A] dark:text-[#22C55E]"
+                    : "text-[#DC2626] dark:text-[#F87171]"
+                }`}
+              >
+                {formatCurrency(savings)}
+              </span>
             </p>
           </div>
         </div>
 
         {/* Right Controls */}
-        <div className="flex flex-1 items-center justify-end gap-2.5 sm:gap-3">
-          {/* Search Bar */}
-          <div ref={searchBoxRef} className="relative hidden w-full max-w-xs md:block">
-            <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+        <div className="flex flex-1 items-center justify-end gap-2 sm:gap-2.5">
+          {/* Search */}
+          <div ref={searchBoxRef} className="relative hidden w-full max-w-[260px] md:block">
+            <LuSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#64748B] dark:text-[#9CA3AF]" />
             <input
               ref={searchInputRef}
               type="search"
@@ -154,18 +177,18 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
                 setSearchQuery(e.target.value);
                 setSearchFocused(true);
               }}
-              placeholder="Search transactions, budgets..."
+              placeholder="Search transactions..."
               aria-label="Search transactions and budgets"
-              className="glass-input py-2 pl-9 pr-14 text-xs sm:text-sm"
+              className="fintech-input py-2 pl-9 pr-14 text-xs"
             />
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-slate-100/80 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:border-white/15 dark:bg-white/10 dark:text-slate-300">
+            <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#64748B] dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-[#9CA3AF]">
               Ctrl K
             </kbd>
 
             {searchFocused && searchQuery.trim() && (
-              <div className="glass-panel absolute left-0 right-0 top-full mt-2 rounded-2xl p-2 z-50">
+              <div className="bento-card absolute left-0 right-0 top-full z-50 mt-2 p-2">
                 {!hasSearchMatches ? (
-                  <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="px-3 py-2 text-xs text-[#64748B] dark:text-[#9CA3AF]">
                     No matching transactions or budgets.
                   </p>
                 ) : (
@@ -178,15 +201,15 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
                           setSearchFocused(false);
                           onEditExpense?.(expense);
                         }}
-                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition hover:bg-slate-900/5 dark:hover:bg-white/10"
+                        className="flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition hover:bg-slate-100 dark:hover:bg-white/[0.05]"
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <CategoryIcon category={expense.category} className="text-xs" />
-                          <span className="truncate font-medium text-slate-800 dark:text-white">
+                          <CategoryIcon category={expense.category} className="p-1.5 text-xs" />
+                          <span className="truncate font-medium text-[#0F172A] dark:text-[#F9FAFB]">
                             {expense.title}
                           </span>
                         </span>
-                        <span className="shrink-0 font-semibold text-rose-500 dark:text-pink-400">
+                        <span className="shrink-0 font-semibold tabular-nums text-[#DC2626] dark:text-[#F87171]">
                           -{formatCurrency(expense.amount)}
                         </span>
                       </button>
@@ -199,12 +222,12 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
                           setSearchFocused(false);
                           navigate("/dashboard/budget");
                         }}
-                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition hover:bg-slate-900/5 dark:hover:bg-white/10"
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition hover:bg-slate-100 dark:hover:bg-white/[0.05]"
                       >
-                        <span className="font-medium text-slate-700 dark:text-slate-200">
+                        <span className="font-medium text-[#0F172A] dark:text-[#F9FAFB]">
                           Budget: {category}
                         </span>
-                        <span className="font-semibold text-violet-500 dark:text-violet-300">
+                        <span className="font-semibold tabular-nums text-[#059669] dark:text-[#34D399]">
                           {formatCurrency(limit)}
                         </span>
                       </button>
@@ -215,13 +238,12 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
             )}
           </div>
 
-          {/* Add Expense quick button */}
           <button
             type="button"
             onClick={onAddExpense}
-            className="glass-btn-primary hidden px-3.5 py-2 text-xs sm:inline-flex"
+            className="fintech-btn-primary hidden px-3.5 py-2 text-xs sm:inline-flex"
           >
-            <FaPlus className="text-[11px]" />
+            <LuPlus className="text-sm" />
             <span>Add Expense</span>
           </button>
 
@@ -231,32 +253,32 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
               type="button"
               onClick={() => setShowNotifications((prev) => !prev)}
               aria-label="Notifications"
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 transition hover:border-violet-400/50 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/10"
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#64748B] transition hover:text-[#0F172A] dark:border-white/[0.08] dark:bg-[#151D2B] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]"
             >
-              <FaBell className="text-sm" />
+              <LuBell className="text-base" />
               {budgetAlerts.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#FBBF24] px-1 text-[10px] font-bold text-[#0B0F19]">
                   {budgetAlerts.length}
                 </span>
               )}
             </button>
 
             {showNotifications && (
-              <div className="glass-panel absolute right-0 top-full mt-2 w-72 rounded-2xl p-3 z-50">
+              <div className="bento-card absolute right-0 top-full z-50 mt-2 w-72 p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#9CA3AF]">
                     Budget Alerts
                   </p>
                   <Link
                     to="/dashboard/budget"
                     onClick={() => setShowNotifications(false)}
-                    className="text-xs font-semibold text-violet-500 hover:underline dark:text-violet-300"
+                    className="text-xs font-semibold text-[#059669] hover:underline dark:text-[#34D399]"
                   >
                     Manage
                   </Link>
                 </div>
                 {budgetAlerts.length === 0 ? (
-                  <p className="rounded-xl bg-emerald-500/10 p-2.5 text-xs text-emerald-600 dark:text-emerald-300">
+                  <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-xs text-[#059669] dark:text-[#34D399]">
                     All budgets are on track this month.
                   </p>
                 ) : (
@@ -264,16 +286,16 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
                     {budgetAlerts.map((alert) => (
                       <div
                         key={alert.category}
-                        className={`rounded-xl p-2.5 text-xs ${
+                        className={`rounded-xl border p-2.5 text-xs ${
                           alert.over
-                            ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
-                            : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                            ? "border-red-500/25 bg-red-500/10 text-[#DC2626] dark:text-[#F87171]"
+                            : "border-amber-500/25 bg-amber-500/10 text-[#D97706] dark:text-[#FBBF24]"
                         }`}
                       >
                         <p className="font-semibold">
                           {alert.category} {alert.over ? "over budget" : "nearing limit"}
                         </p>
-                        <p className="mt-0.5 opacity-90">
+                        <p className="mt-0.5 tabular-nums opacity-90">
                           {formatCurrency(alert.spent)} of {formatCurrency(alert.limit)}
                         </p>
                       </div>
@@ -288,17 +310,21 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
           <button
             type="button"
             onClick={toggleDarkMode}
-            aria-label={isDarkMode ? "Use light theme" : "Use dark theme"}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 transition hover:border-violet-400/50 dark:border-white/15 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/10"
+            aria-label={isDarkMode ? "Switch to light theme" : "Switch to dark theme"}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#64748B] transition hover:text-[#0F172A] dark:border-white/[0.08] dark:bg-[#151D2B] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]"
           >
-            {isDarkMode ? <FaSun className="text-sm text-amber-300" /> : <FaMoon className="text-sm" />}
+            {isDarkMode ? (
+              <LuSun className="text-base text-[#FBBF24]" />
+            ) : (
+              <LuMoon className="text-base" />
+            )}
           </button>
 
           {/* Profile Avatar */}
           <Link
             to="/dashboard/profile"
             aria-label={`${user?.name || "User"} profile`}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-500 text-sm font-bold text-white shadow-[0_0_20px_rgba(139,92,246,0.45)] transition hover:scale-105"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-xs font-bold text-[#059669] transition hover:bg-emerald-500/25 dark:text-[#34D399]"
           >
             {(user?.name || "U").slice(0, 1).toUpperCase()}
           </Link>

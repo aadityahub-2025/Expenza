@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
-import { useExpense } from "../context/ExpenseContext";
 import toast from "react-hot-toast";
+import { motion as Motion, useReducedMotion } from "framer-motion";
+import { useExpense } from "../context/ExpenseContext";
 import { CATEGORY_NAMES } from "../utils/categories";
 import { formatCurrency } from "../utils/formatCurrency";
 import { getLocalMonthString } from "../utils/date";
+import BentoCard from "../components/ui/BentoCard";
+import Badge from "../components/ui/Badge";
 import Illustration from "../components/Illustration";
 import CategoryIcon from "../components/CategoryIcon";
-import { motion as Motion, useReducedMotion } from "framer-motion";
 
 export default function BudgetPlanner() {
   const { budgets, updateBudget, expenses } = useExpense();
@@ -56,16 +58,17 @@ export default function BudgetPlanner() {
     const limit = Number(localBudgets[category] ?? 0);
     return limit > 0 ? sum + getCategorySpent(category) : sum;
   }, 0);
+  const totalUsedPct = totalBudget > 0 ? Math.round((totalBudgetedSpent / totalBudget) * 100) : 0;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F9FAFB] sm:text-2xl">
             Budget Planner
           </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            Current-month limits &amp; tracking ({currentMonth})
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF] sm:text-sm">
+            Current-month category limits ({currentMonth})
           </p>
         </div>
 
@@ -73,113 +76,105 @@ export default function BudgetPlanner() {
           type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="glass-btn-primary px-6 py-2.5"
+          className="fintech-btn-primary self-start sm:self-auto"
         >
           {isSaving ? "Saving..." : "Save Budgets"}
         </button>
       </div>
 
       {hasLimits && (
-        <div className="glass-card glow-card-violet p-5">
+        <BentoCard variant="featured" className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-300">
-                Total Monthly Budget Usage
+              <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
+                Monthly Budget Utilization
               </p>
-              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+              <p className="mt-1 text-xl font-bold tabular-nums text-[#0F172A] dark:text-[#F9FAFB]">
                 {formatCurrency(totalBudgetedSpent)}{" "}
-                <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
+                <span className="text-sm font-normal text-[#64748B] dark:text-[#9CA3AF]">
                   of {formatCurrency(totalBudget)}
                 </span>
               </p>
             </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                totalBudgetedSpent > totalBudget
-                  ? "bg-rose-500/20 text-rose-600 dark:text-rose-300"
-                  : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"
-              }`}
-            >
-              {totalBudget > 0
-                ? `${Math.round((totalBudgetedSpent / totalBudget) * 100)}% used`
-                : "0% used"}
-            </span>
+            <Badge tone={totalBudgetedSpent > totalBudget ? "expense" : "emerald"}>
+              {totalUsedPct}% used
+            </Badge>
           </div>
-        </div>
+        </BentoCard>
       )}
 
       {!hasLimits && (
-        <div className="glass-card p-6 text-center">
+        <BentoCard className="p-6 text-center">
           <Illustration
             name="empty-budget"
             alt="Piggy bank beside an empty budget gauge"
-            className="mx-auto w-full max-w-xs rounded-2xl"
+            className="mx-auto w-full max-w-xs rounded-xl"
           />
-          <p className="mt-3 text-sm text-slate-500 dark:text-slate-300">
+          <p className="mt-3 text-sm text-[#64748B] dark:text-[#9CA3AF]">
             Set a monthly limit for any category below to start tracking your budget.
           </p>
-        </div>
+        </BentoCard>
       )}
 
-      <div className="glass-card p-5 sm:p-6">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {CATEGORY_NAMES.map((category) => {
-            const spent = getCategorySpent(category);
-            const limit = Number(localBudgets[category] ?? 0);
-            const progress = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;
-            const isOver = limit > 0 && spent > limit;
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {CATEGORY_NAMES.map((category) => {
+          const spent = getCategorySpent(category);
+          const limit = Number(localBudgets[category] ?? 0);
+          const progress = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0;
+          const isOver = limit > 0 && spent > limit;
+          const isWarning = !isOver && limit > 0 && spent >= limit * 0.85;
 
-            return (
-              <div
-                key={category}
-                className="rounded-2xl border border-slate-200/70 bg-white/60 p-5 transition hover:border-violet-400/40 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]"
-              >
-                <div className="mb-4 flex items-start justify-between gap-3">
-                  <div>
-                    <span className="inline-flex items-center gap-2.5">
-                      <CategoryIcon category={category} />
-                      <h3 className="font-semibold text-slate-900 dark:text-white">
-                        {category}
-                      </h3>
-                    </span>
-                    <p
-                      className={`mt-1.5 text-xs ${
-                        isOver
-                          ? "font-semibold text-rose-500 dark:text-pink-400"
-                          : "text-slate-500 dark:text-slate-400"
-                      }`}
-                    >
-                      {formatCurrency(spent)} spent this month
-                    </p>
-                  </div>
-
-                  <input
-                    type="number"
-                    min="0"
-                    placeholder="Set limit"
-                    aria-label={`${category} monthly budget limit`}
-                    className="glass-input w-32 text-right font-semibold"
-                    value={localBudgets[category] ?? ""}
-                    onChange={(e) => handleLimitChange(category, e.target.value)}
-                  />
-                </div>
-
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
-                  <Motion.div
-                    className={`h-full rounded-full ${
+          return (
+            <BentoCard key={category} interactive className="p-5">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-flex items-center gap-2.5">
+                    <CategoryIcon category={category} />
+                    <h3 className="font-semibold text-[#0F172A] dark:text-[#F9FAFB]">
+                      {category}
+                    </h3>
+                  </span>
+                  <p
+                    className={`mt-1.5 text-xs tabular-nums ${
                       isOver
-                        ? "bg-gradient-to-r from-rose-500 to-pink-500"
-                        : "bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-400"
+                        ? "font-semibold text-[#DC2626] dark:text-[#F87171]"
+                        : isWarning
+                          ? "font-semibold text-[#D97706] dark:text-[#FBBF24]"
+                          : "text-[#64748B] dark:text-[#9CA3AF]"
                     }`}
-                    initial={false}
-                    animate={{ width: `${progress}%` }}
-                    transition={{ duration: reduceMotion ? 0 : 0.45 }}
-                  />
+                  >
+                    {formatCurrency(spent)} spent this month
+                  </p>
                 </div>
+
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Limit"
+                  aria-label={`${category} monthly budget limit`}
+                  className="fintech-input w-32 text-right font-semibold tabular-nums"
+                  value={localBudgets[category] ?? ""}
+                  onChange={(e) => handleLimitChange(category, e.target.value)}
+                />
               </div>
-            );
-          })}
-        </div>
+
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
+                <Motion.div
+                  className={`h-full rounded-full ${
+                    isOver
+                      ? "bg-[#F87171]"
+                      : isWarning
+                        ? "bg-[#FBBF24]"
+                        : "bg-[#10B981]"
+                  }`}
+                  initial={false}
+                  animate={{ width: `${progress}%` }}
+                  transition={{ duration: reduceMotion ? 0 : 0.4 }}
+                />
+              </div>
+            </BentoCard>
+          );
+        })}
       </div>
     </div>
   );

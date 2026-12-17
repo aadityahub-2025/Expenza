@@ -1,3 +1,4 @@
+const dns = require("dns");
 const mongoose = require("mongoose");
 const ConnectionString = require("mongodb-connection-string-url").default;
 const config = require("./config");
@@ -59,6 +60,26 @@ const normalizeMongoUri = (rawUri) => {
   }
 };
 
+const connectWithDnsFallback = async (uri, options) => {
+  try {
+    return await mongoose.connect(uri, options);
+  } catch (error) {
+    const isSrvLookupFailure =
+      error?.code === "ECONNREFUSED" &&
+      String(error?.syscall || "").toLowerCase().includes("querysrv");
+    const servers = dns.getServers();
+    const onlyLoopbackDns =
+      servers.length > 0 &&
+      servers.every((s) => s === "127.0.0.1" || s === "::1");
+
+    if (isSrvLookupFailure && onlyLoopbackDns) {
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+      return await mongoose.connect(uri, options);
+    }
+    throw error;
+  }
+};
+
 const connectDB = () => {
   if (mongoose.connection.readyState === 1) {
     return Promise.resolve(mongoose.connection);
@@ -81,11 +102,10 @@ const connectDB = () => {
 
   if (!connectionPromise) {
     isConnecting = true;
-    connectionPromise = mongoose
-      .connect(normalizedUri, {
-        serverSelectionTimeoutMS: 8000,
-        connectTimeoutMS: 8000,
-      })
+    connectionPromise = connectWithDnsFallback(normalizedUri, {
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+    })
       .then((conn) => {
         isConnecting = false;
         return conn;

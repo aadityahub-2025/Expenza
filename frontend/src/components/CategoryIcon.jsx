@@ -1,31 +1,32 @@
 import {
-  FaUtensils,
-  FaShoppingBag,
-  FaPlane,
-  FaFileInvoiceDollar,
-  FaFilm,
-  FaBus,
-  FaEllipsisH,
-} from "react-icons/fa";
+  LuUtensils,
+  LuShoppingBag,
+  LuPlane,
+  LuReceipt,
+  LuFilm,
+  LuBus,
+  LuEllipsis,
+} from "react-icons/lu";
 import { getCategoryMeta } from "../utils/categories";
 
-const icons = {
-  FaUtensils,
-  FaShoppingBag,
-  FaPlane,
-  FaFileInvoiceDollar,
-  FaFilm,
-  FaBus,
-  FaEllipsisH,
+const categoryIcons = {
+  Food: LuUtensils,
+  Shopping: LuShoppingBag,
+  Travel: LuPlane,
+  Bills: LuReceipt,
+  Entertainment: LuFilm,
+  Transport: LuBus,
+  Others: LuEllipsis,
 };
 
 export default function CategoryIcon({ category, className = "text-base" }) {
   const meta = getCategoryMeta(category);
-  const Icon = icons[meta.icon];
+  const Icon = categoryIcons[category] || categoryIcons.Others;
+
   return (
     <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-white/10 p-2.5 ${className}`}
-      style={{ color: meta.color, backgroundColor: `${meta.color}22` }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] p-2 dark:border-white/[0.08] ${className}`}
+      style={{ color: meta.color, backgroundColor: `${meta.color}18` }}
       aria-hidden="true"
     >
       <Icon />

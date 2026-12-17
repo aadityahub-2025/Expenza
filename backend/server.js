@@ -25,6 +25,7 @@ const allowedOrigins = Array.from(
     "https://expenza-frontend.netlify.app",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://[::1]:5173",
   ].map(normalizeOrigin))
 );
 
@@ -84,16 +85,12 @@ app.use((error, req, res, _next) => {
 });
 
 if (!process.env.VERCEL) {
-  connectDB()
-    .then(() => {
-      app.listen(config.port, () => {
-        console.log(`Server is running on port ${config.port}`);
-      });
-    })
-    .catch((error) => {
-      logSafeError("startup_db_connect", error);
-      throw error;
-    });
+  connectDB().catch((error) => {
+    logSafeError("startup_db_connect", error);
+  });
+  app.listen(config.port, () => {
+    console.log(`Server is running on port ${config.port}`);
+  });
 }
 
 module.exports = app;

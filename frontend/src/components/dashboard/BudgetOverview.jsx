@@ -1,9 +1,15 @@
 import { Link } from "react-router-dom";
-import { FaArrowRight, FaBullseye, FaCheckCircle, FaExclamationTriangle } from "react-icons/fa";
+import {
+  LuArrowRight,
+  LuCircleCheck,
+  LuTarget,
+  LuTriangleAlert,
+} from "react-icons/lu";
+import BentoCard from "../ui/BentoCard";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { getLocalMonthString } from "../../utils/date";
 
-export default function BudgetOverview({ budgets, expenses }) {
+export default function BudgetOverview({ budgets, expenses, className = "" }) {
   const currentMonth = getLocalMonthString();
   const monthlyExpenses = expenses.filter((expense) =>
     expense.date.startsWith(currentMonth)
@@ -18,99 +24,117 @@ export default function BudgetOverview({ budgets, expenses }) {
     0
   );
 
-  const totalSpentInBudgeted = budgetedEntries.reduce((sum, [category]) => {
-    const categorySpent = monthlyExpenses
+  const categoryRows = budgetedEntries.map(([category, limit]) => {
+    const spent = monthlyExpenses
       .filter((expense) => expense.category === category)
       .reduce((catSum, expense) => catSum + Number(expense.amount), 0);
-    return sum + categorySpent;
-  }, 0);
+    const numLimit = Number(limit);
+    const pct = numLimit > 0 ? Math.min(100, Math.round((spent / numLimit) * 100)) : 0;
+    return { category, limit: numLimit, spent, pct, over: spent > numLimit };
+  });
 
+  const totalSpentInBudgeted = categoryRows.reduce((sum, r) => sum + r.spent, 0);
+  const remaining = totalLimit - totalSpentInBudgeted;
   const rawPercent =
     totalLimit > 0 ? Math.round((totalSpentInBudgeted / totalLimit) * 100) : 0;
   const barPercent = Math.min(rawPercent, 100);
   const isOver = totalLimit > 0 && totalSpentInBudgeted > totalLimit;
+  const isWarning = !isOver && rawPercent >= 85;
 
   return (
-    <section className="glass-card flex flex-col justify-between p-5 sm:p-6">
+    <BentoCard className={`flex flex-col justify-between p-5 sm:p-6 ${className}`}>
       <div>
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-violet-300/30 bg-violet-500/15 text-xs text-violet-600 dark:border-white/15 dark:bg-white/10 dark:text-violet-300">
-              <FaBullseye />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#059669] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#34D399]">
+              <LuTarget />
             </span>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              This Month&apos;s Budget
-            </h2>
+            <div>
+              <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#F9FAFB] sm:text-base">
+                Budget Overview
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-[#9CA3AF]">
+                This month&apos;s category limits
+              </p>
+            </div>
           </div>
 
           <Link
             to="/dashboard/budget"
-            className="text-xs font-semibold text-violet-600 hover:underline dark:text-violet-300"
+            className="text-xs font-semibold text-[#059669] hover:underline dark:text-[#34D399]"
           >
             Manage
           </Link>
         </div>
 
         {budgetedEntries.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300/70 bg-slate-50/60 p-4 text-center dark:border-white/15 dark:bg-white/[0.03]">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              No monthly category budgets set yet.
+          <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-5 text-center dark:border-white/[0.08] dark:bg-white/[0.02]">
+            <p className="text-xs text-[#64748B] dark:text-[#9CA3AF]">
+              No monthly category budgets configured yet.
             </p>
             <Link
               to="/dashboard/budget"
-              className="glass-btn-primary mt-3 px-4 py-2 text-xs"
+              className="fintech-btn-primary mt-3 px-4 py-2 text-xs"
             >
-              Set Budget Limits <FaArrowRight className="text-[10px]" />
+              Set Budget Limits <LuArrowRight className="text-xs" />
             </Link>
           </div>
         ) : (
           <>
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <p className="text-sm text-slate-500 dark:text-slate-300">
-                <span className="text-xl font-bold text-slate-900 dark:text-white">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="text-xs text-[#64748B] dark:text-[#9CA3AF]">
+                <span className="text-lg font-bold tabular-nums text-[#0F172A] dark:text-[#F9FAFB]">
                   {formatCurrency(totalSpentInBudgeted)}
                 </span>{" "}
                 of {formatCurrency(totalLimit)}
               </p>
               <span
-                className={`text-xs font-bold ${
+                className={`text-xs font-bold tabular-nums ${
                   isOver
-                    ? "text-rose-500 dark:text-pink-400"
-                    : "text-violet-600 dark:text-violet-300"
+                    ? "text-[#DC2626] dark:text-[#F87171]"
+                    : isWarning
+                      ? "text-[#D97706] dark:text-[#FBBF24]"
+                      : "text-[#059669] dark:text-[#34D399]"
                 }`}
               >
-                {rawPercent}%
+                {rawPercent}% used
               </span>
             </div>
 
-            <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+            <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
+                className={`h-full rounded-full transition-all duration-300 ${
                   isOver
-                    ? "bg-gradient-to-r from-rose-500 to-pink-500 shadow-[0_0_14px_rgba(244,63,94,0.5)]"
-                    : "bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-400 shadow-[0_0_14px_rgba(139,92,246,0.5)]"
+                    ? "bg-[#F87171]"
+                    : isWarning
+                      ? "bg-[#FBBF24]"
+                      : "bg-[#10B981]"
                 }`}
                 style={{ width: `${barPercent}%` }}
               />
             </div>
 
-            <div className="mt-4 space-y-2">
-              {budgetedEntries.slice(0, 2).map(([category, limit]) => {
-                const spent = monthlyExpenses
-                  .filter((e) => e.category === category)
-                  .reduce((sum, e) => sum + Number(e.amount), 0);
-                return (
-                  <div
-                    key={category}
-                    className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300/85"
-                  >
-                    <span>{category}</span>
-                    <span className="font-medium">
-                      {formatCurrency(spent)} / {formatCurrency(limit)}
+            <div className="mt-4 space-y-3">
+              {categoryRows.slice(0, 3).map((row) => (
+                <div key={row.category}>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[#0F172A] dark:text-[#F9FAFB]">
+                      {row.category}
+                    </span>
+                    <span className="tabular-nums text-[#64748B] dark:text-[#9CA3AF]">
+                      {formatCurrency(row.spent)} / {formatCurrency(row.limit)}
                     </span>
                   </div>
-                );
-              })}
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
+                    <div
+                      className={`h-full rounded-full ${
+                        row.over ? "bg-[#F87171]" : "bg-[#10B981]"
+                      }`}
+                      style={{ width: `${row.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </>
         )}
@@ -118,27 +142,28 @@ export default function BudgetOverview({ budgets, expenses }) {
 
       {budgetedEntries.length > 0 && (
         <div
-          className={`mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium ${
+          className={`mt-4 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
             isOver
-              ? "bg-rose-500/15 text-rose-600 dark:text-rose-300"
-              : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+              ? "border-red-500/25 bg-red-500/10 text-[#DC2626] dark:text-[#F87171]"
+              : isWarning
+                ? "border-amber-500/25 bg-amber-500/10 text-[#D97706] dark:text-[#FBBF24]"
+                : "border-emerald-500/25 bg-emerald-500/10 text-[#059669] dark:text-[#34D399]"
           }`}
         >
-          {isOver ? (
-            <>
-              <FaExclamationTriangle className="shrink-0" />
-              <span>
-                Over budget by {formatCurrency(totalSpentInBudgeted - totalLimit)}.
-              </span>
-            </>
-          ) : (
-            <>
-              <FaCheckCircle className="shrink-0" />
-              <span>On track! You&apos;re within your budget.</span>
-            </>
-          )}
+          <span className="flex items-center gap-1.5">
+            {isOver || isWarning ? (
+              <LuTriangleAlert className="shrink-0" />
+            ) : (
+              <LuCircleCheck className="shrink-0" />
+            )}
+            <span>
+              {isOver
+                ? `Over by ${formatCurrency(Math.abs(remaining))}`
+                : `${formatCurrency(remaining)} remaining`}
+            </span>
+          </span>
         </div>
       )}
-    </section>
+    </BentoCard>
   );
 }

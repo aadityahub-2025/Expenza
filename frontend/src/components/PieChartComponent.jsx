@@ -5,7 +5,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-
+import { useReducedMotion } from "framer-motion";
 import { useExpense } from "../context/ExpenseContext";
 import { useTheme } from "../context/ThemeContext";
 import { getCategoryMeta } from "../utils/categories";
@@ -16,6 +16,7 @@ import CategoryIcon from "./CategoryIcon";
 export default function PieChartComponent({ items }) {
   const { expenses, isLoading } = useExpense();
   const { isDarkMode } = useTheme();
+  const reduceMotion = useReducedMotion();
 
   const sourceExpenses = items ?? expenses;
 
@@ -33,14 +34,14 @@ export default function PieChartComponent({ items }) {
   if (isLoading) return <Loader rows={4} />;
   if (categoryData.length === 0) {
     return (
-      <div className="flex h-[245px] items-center justify-center text-sm text-slate-400">
+      <div className="flex h-[240px] items-center justify-center text-sm text-[#64748B] dark:text-[#9CA3AF]">
         No category data to display.
       </div>
     );
   }
 
   return (
-    <div className="grid items-center gap-4 sm:grid-cols-[minmax(180px,1fr)_minmax(150px,1fr)]">
+    <div className="grid items-center gap-4 sm:grid-cols-[minmax(170px,1fr)_minmax(150px,1fr)]">
       <div className="relative h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -49,9 +50,10 @@ export default function PieChartComponent({ items }) {
               dataKey="value"
               nameKey="name"
               innerRadius={58}
-              outerRadius={86}
+              outerRadius={84}
               paddingAngle={3}
               stroke="none"
+              isAnimationActive={!reduceMotion}
             >
               {categoryData.map((entry) => (
                 <Cell
@@ -63,28 +65,26 @@ export default function PieChartComponent({ items }) {
             <Tooltip
               formatter={(value) => formatCurrency(value)}
               contentStyle={{
-                backgroundColor: isDarkMode ? "rgba(18, 20, 48, 0.94)" : "rgba(255, 255, 255, 0.96)",
-                borderRadius: 14,
-                border: isDarkMode ? "1px solid rgba(255,255,255,0.14)" : "1px solid #e2e8f0",
-                color: isDarkMode ? "#f8fafc" : "#0f172a",
-                boxShadow: "0 14px 35px rgba(4,6,22,0.35)",
+                backgroundColor: isDarkMode ? "#151D2B" : "#FFFFFF",
+                borderRadius: 12,
+                border: isDarkMode ? "1px solid rgba(255,255,255,0.08)" : "1px solid #E2E8F0",
+                color: isDarkMode ? "#F9FAFB" : "#0F172A",
+                boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
               }}
             />
           </PieChart>
         </ResponsiveContainer>
 
-        {/* Center total */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-lg font-bold text-slate-900 dark:text-white">
+          <span className="text-base font-bold tabular-nums text-[#0F172A] dark:text-[#F9FAFB] sm:text-lg">
             {formatCurrency(totalSpent)}
           </span>
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="text-[11px] font-medium text-[#64748B] dark:text-[#9CA3AF]">
             Total Spent
           </span>
         </div>
       </div>
 
-      {/* Category breakdown list */}
       <div className="space-y-2.5">
         {categoryData.map((entry) => {
           const pct = totalSpent > 0 ? Math.round((entry.value / totalSpent) * 100) : 0;
@@ -93,11 +93,11 @@ export default function PieChartComponent({ items }) {
               key={entry.name}
               className="flex items-center justify-between gap-2 text-xs sm:text-sm"
             >
-              <span className="flex min-w-0 items-center gap-2 text-slate-700 dark:text-slate-200">
+              <span className="flex min-w-0 items-center gap-2 text-[#0F172A] dark:text-[#F9FAFB]">
                 <CategoryIcon category={entry.name} className="p-1.5 text-xs" />
                 <span className="truncate">{entry.name}</span>
               </span>
-              <span className="shrink-0 font-semibold text-slate-900 dark:text-white">
+              <span className="shrink-0 font-semibold tabular-nums text-[#64748B] dark:text-[#9CA3AF]">
                 {pct}%
               </span>
             </div>

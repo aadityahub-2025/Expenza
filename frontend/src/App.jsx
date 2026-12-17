@@ -27,7 +27,7 @@ export default function App() {
   return (
     <Suspense
       fallback={
-        <div className="glass-app-bg flex min-h-screen items-center justify-center p-8">
+        <div className="fintech-canvas flex min-h-screen items-center justify-center p-8">
           <div className="w-full max-w-md">
             <Loader rows={5} />
           </div>

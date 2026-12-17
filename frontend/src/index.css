@@ -2,6 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-main: #F8FAFC;
+  --bg-secondary: #F1F5F9;
+  --bg-card: #FFFFFF;
+  --glass-surface: rgba(255, 255, 255, 0.78);
+  --accent-primary: #059669;
+  --accent-secondary: #10B981;
+  --color-income: #16A34A;
+  --color-expense: #DC2626;
+  --color-warning: #D97706;
+  --text-primary: #0F172A;
+  --text-secondary: #64748B;
+  --border-subtle: #E2E8F0;
+}
+
+html.dark {
+  --bg-main: #0B0F19;
+  --bg-secondary: #111827;
+  --bg-card: #151D2B;
+  --glass-surface: rgba(255, 255, 255, 0.04);
+  --accent-primary: #10B981;
+  --accent-secondary: #34D399;
+  --color-income: #22C55E;
+  --color-expense: #F87171;
+  --color-warning: #FBBF24;
+  --text-primary: #F9FAFB;
+  --text-secondary: #9CA3AF;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -18,13 +48,9 @@ body,
 
 body {
   overflow-x: hidden;
-  background-color: #f4f5fc;
-  color: #0f172a;
-}
-
-html.dark body {
-  background-color: #070a19;
-  color: #f8fafc;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -33,64 +59,60 @@ a {
 }
 
 @layer components {
-  .glass-app-bg {
-    background:
-      radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.14), transparent 42%),
-      radial-gradient(circle at 86% 22%, rgba(168, 85, 247, 0.14), transparent 42%),
-      linear-gradient(135deg, #f3f4fc 0%, #eef0fb 50%, #f8f5ff 100%);
+  .fintech-canvas {
+    background-color: #F8FAFC;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(5, 150, 105, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 45%);
   }
 
-  .dark .glass-app-bg {
-    background:
-      radial-gradient(circle at 14% 72%, rgba(139, 92, 246, 0.32), transparent 42%),
-      radial-gradient(circle at 86% 28%, rgba(192, 38, 211, 0.22), transparent 40%),
-      radial-gradient(circle at 54% 92%, rgba(79, 70, 229, 0.24), transparent 45%),
-      linear-gradient(135deg, #060919 0%, #0d102b 45%, #161036 100%);
+  .dark .fintech-canvas {
+    background-color: #0B0F19;
+    background-image:
+      radial-gradient(at 12% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 45%),
+      radial-gradient(at 88% 10%, rgba(52, 211, 153, 0.05) 0px, transparent 40%);
   }
 
-  .glass-panel {
-    @apply border border-slate-200/80 bg-white/80 backdrop-blur-2xl shadow-[0_16px_45px_rgba(15,23,42,0.07)];
-    @apply dark:border-white/[0.12] dark:bg-[#131532]/60 dark:shadow-[0_20px_50px_rgba(3,5,20,0.48)];
+  .bento-card {
+    @apply relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-bento transition-all duration-200;
+    @apply dark:border-white/[0.08] dark:bg-[#151D2B] dark:shadow-bento-dark;
   }
 
-  .glass-card {
-    @apply relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white/85 backdrop-blur-xl shadow-[0_14px_40px_rgba(15,23,42,0.06)] transition-all duration-300;
-    @apply dark:border-white/[0.12] dark:bg-[#161838]/55 dark:shadow-[0_18px_45px_rgba(3,5,20,0.45)];
+  .bento-glass {
+    @apply relative overflow-hidden rounded-2xl border border-[#E2E8F0]/90 bg-white/80 backdrop-blur-md shadow-bento transition-all duration-200;
+    @apply dark:border-white/[0.08] dark:bg-white/[0.04] dark:shadow-bento-dark;
   }
 
-  .glass-card-hover {
-    @apply hover:-translate-y-0.5 hover:border-indigo-300/60 dark:hover:border-violet-400/35 dark:hover:bg-[#1b1d42]/65;
+  .bento-card-interactive {
+    @apply hover:-translate-y-0.5 hover:border-emerald-500/30 dark:hover:border-emerald-400/25 dark:hover:bg-[#182233];
   }
 
-  .glow-card-violet {
-    @apply border-violet-400/50 shadow-[0_12px_38px_rgba(124,58,237,0.2)];
-    @apply dark:border-violet-400/40 dark:bg-gradient-to-br dark:from-[#241c52]/75 dark:via-[#18183d]/70 dark:to-[#131433]/65 dark:shadow-[0_0_40px_rgba(139,92,246,0.28)];
+  .fintech-input {
+    @apply w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition placeholder:text-[#64748B]/70 focus:border-[#059669] focus:bg-white focus:ring-2 focus:ring-emerald-600/15;
+    @apply dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#F9FAFB] dark:placeholder:text-[#9CA3AF]/70 dark:focus:border-[#10B981] dark:focus:bg-[#111827] dark:focus:ring-emerald-500/20;
   }
 
-  .glass-input {
-    @apply w-full rounded-xl border border-slate-200/90 bg-white/80 px-4 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20;
-    @apply dark:border-white/[0.12] dark:bg-white/[0.06] dark:text-white dark:placeholder:text-slate-400 dark:focus:border-violet-400 dark:focus:bg-white/[0.09] dark:focus:ring-violet-400/25;
+  .fintech-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:bg-[#047857] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+    @apply dark:bg-[#10B981] dark:text-[#042117] dark:hover:bg-[#34D399];
   }
 
-  .glass-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-500 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(124,58,237,0.35)] transition hover:-translate-y-0.5 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60;
+  .fintech-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-medium text-[#0F172A] transition duration-200 hover:bg-[#F8FAFC] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+    @apply dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#F9FAFB] dark:hover:bg-white/[0.08];
   }
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(139, 92, 246, 0.6);
+  background: rgba(16, 185, 129, 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.08);
-}
-
-html.dark ::-webkit-scrollbar-track {
-  background: #090d20;
+  background: transparent;
 }

@@ -4,7 +4,7 @@ export default function Loader({ rows = 3 }) {
       {Array.from({ length: rows }, (_, index) => (
         <div
           key={index}
-          className="h-10 rounded-xl bg-slate-200/80 dark:bg-white/10"
+          className="h-10 rounded-xl bg-slate-200/75 dark:bg-white/[0.06]"
         />
       ))}
     </div>

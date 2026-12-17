@@ -13,7 +13,7 @@ export default function LandingPage() {
   const { token } = useAuth();
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#070a19] text-slate-100">
+    <main className="fintech-canvas min-h-screen overflow-x-hidden text-[#0F172A] dark:text-[#F9FAFB]">
       <LandingNavbar isAuthenticated={Boolean(token)} />
       <HeroSection isAuthenticated={Boolean(token)} />
       <ValueSection />

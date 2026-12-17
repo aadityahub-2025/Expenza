@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { LuSparkles } from "react-icons/lu";
 import { useAuth } from "../context/AuthContext";
 import Illustration from "../components/Illustration";
 
@@ -96,64 +97,63 @@ export default function Register() {
   };
 
   return (
-    <div className="relative flex min-h-screen bg-[#070a19] text-white">
-      {/* Aurora background */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-24 bottom-12 h-96 w-96 rounded-full bg-violet-600/30 blur-[130px]" />
-        <div className="absolute right-0 top-10 h-96 w-96 rounded-full bg-indigo-600/25 blur-[130px]" />
-      </div>
-
-      {/* Left Hero Panel */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden border-r border-white/10 p-12 lg:flex">
+    <div className="fintech-canvas flex min-h-screen text-[#0F172A] dark:text-[#F9FAFB]">
+      {/* Left Minimalist Brand Panel */}
+      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden border-r border-[#E2E8F0] bg-[#111827] p-12 text-[#F9FAFB] dark:border-white/[0.08] lg:flex">
         <Illustration
           name="register-hero"
           alt="A growing financial tree emerging from a wallet"
           loading="eager"
-          className="absolute inset-0 h-full w-full object-cover opacity-55"
+          className="absolute inset-0 h-full w-full object-cover opacity-20"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#080b1d]/90 via-[#1b1245]/75 to-[#311663]/75" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#0B0F19]/95 via-[#111827]/90 to-[#0B0F19]/95" />
 
-        <Link to="/" className="relative z-10 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-500 text-lg font-bold text-white shadow-[0_0_24px_rgba(139,92,246,0.5)]">
+        <Link to="/" className="relative z-10 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#10B981] text-base font-bold text-[#042117]">
             E
           </span>
-          <span className="text-xl font-bold tracking-wide text-white">Expenza</span>
+          <span className="text-lg font-bold tracking-tight text-[#F9FAFB]">Expenza</span>
         </Link>
 
-        <div className="relative z-10 mb-16 max-w-lg rounded-3xl border border-white/15 bg-[#121433]/60 p-8 backdrop-blur-2xl">
-          <span className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-200">
+        <div className="relative z-10 mb-14 max-w-md rounded-2xl border border-white/[0.08] bg-white/[0.04] p-7 backdrop-blur-md">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-[#34D399]">
+            <LuSparkles className="text-sm" />
             Smart Personal Finance
           </span>
-          <h1 className="mt-4 text-4xl font-bold leading-tight text-white">
-            Build lasting financial clarity from day one.
+          <h1 className="mt-4 text-3xl font-bold leading-snug text-[#F9FAFB]">
+            Build intentional spending habits from day one.
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-slate-300">
-            Track expenses, set monthly category budgets, and get instant AI-driven spending predictions.
+          <p className="mt-3 text-sm leading-relaxed text-[#9CA3AF]">
+            Set your monthly income baseline, track daily expenses, and monitor category budgets effortlessly.
           </p>
         </div>
 
-        <div className="relative z-10 text-xs font-medium text-slate-400">
+        <div className="relative z-10 text-xs text-[#9CA3AF]">
           © {new Date().getFullYear()} Expenza
         </div>
       </div>
 
-      {/* Right Glass Auth Panel */}
-      <div className="relative z-10 flex w-full flex-col justify-center px-6 py-10 sm:px-12 lg:w-1/2 lg:px-20">
-        <div className="mx-auto w-full max-w-md rounded-3xl border border-white/15 bg-[#131532]/70 p-7 shadow-[0_24px_60px_rgba(3,5,20,0.6)] backdrop-blur-2xl sm:p-9">
+      {/* Right Auth Card */}
+      <div className="flex w-full flex-col justify-center px-5 py-10 sm:px-12 lg:w-1/2 lg:px-20">
+        <div className="bento-card mx-auto w-full max-w-md p-7 sm:p-9">
           <Link to="/" className="mb-6 flex items-center gap-2.5 lg:hidden">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-base font-bold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#059669] text-base font-bold text-white dark:bg-[#10B981] dark:text-[#042117]">
               E
             </span>
-            <span className="text-lg font-bold text-white">Expenza</span>
+            <span className="text-lg font-bold text-[#0F172A] dark:text-[#F9FAFB]">
+              Expenza
+            </span>
           </Link>
 
-          <h2 className="text-2xl font-bold text-white sm:text-3xl">Create an account</h2>
-          <p className="mt-1.5 mb-6 text-sm text-slate-300/80">
-            Sign up to get started with Expenza.
+          <h2 className="text-2xl font-bold text-[#0F172A] dark:text-[#F9FAFB]">
+            Create an account
+          </h2>
+          <p className="mt-1 mb-6 text-sm text-[#64748B] dark:text-[#9CA3AF]">
+            Sign up with email OTP verification to get started.
           </p>
 
           {errorMsg && (
-            <div className="mb-5 rounded-xl border border-rose-400/30 bg-rose-500/15 p-3 text-sm text-rose-200">
+            <div className="mb-5 rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-sm text-[#DC2626] dark:text-[#F87171]">
               {errorMsg}
             </div>
           )}
@@ -161,58 +161,58 @@ export default function Register() {
           {!showOtpForm ? (
             <form onSubmit={handleSendOtp} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                   Full Name
                 </label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white/[0.09] focus:ring-2 focus:ring-violet-400/25"
+                  className="fintech-input"
                   placeholder="Aaditya"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                   Email
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white/[0.09] focus:ring-2 focus:ring-violet-400/25"
+                  className="fintech-input"
                   placeholder="you@example.com"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                   Password
                 </label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white/[0.09] focus:ring-2 focus:ring-violet-400/25"
+                  className="fintech-input"
                   placeholder="••••••••"
                   required
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                   Monthly Income (₹){" "}
-                  <span className="font-normal text-slate-400">(Optional)</span>
+                  <span className="font-normal opacity-75">(Optional)</span>
                 </label>
                 <input
                   type="number"
                   min="0"
                   value={monthlyIncome}
                   onChange={(e) => setMonthlyIncome(e.target.value)}
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:bg-white/[0.09] focus:ring-2 focus:ring-violet-400/25"
+                  className="fintech-input tabular-nums"
                   placeholder="e.g. 75000"
                 />
               </div>
@@ -220,27 +220,27 @@ export default function Register() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="glass-btn-primary mt-2 w-full py-3"
+                className="fintech-btn-primary mt-2 w-full py-3"
               >
                 {isLoading ? "Sending OTP..." : "Send OTP"}
               </button>
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-5">
-              <div className="rounded-xl border border-violet-400/30 bg-violet-500/15 p-4 text-xs leading-relaxed text-violet-100">
+              <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 text-xs leading-relaxed text-[#059669] dark:text-[#34D399]">
                 We&apos;ve sent a 6-digit one-time password to{" "}
-                <span className="font-semibold text-white">{email}</span>. Please enter it below to verify your email.
+                <span className="font-semibold">{email}</span>. Please enter it below to verify your email.
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                   Verification Code
                 </label>
                 <input
                   type="text"
                   value={otpInput}
                   onChange={(e) => setOtpInput(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-center text-2xl font-bold tracking-[0.45em] text-white outline-none transition placeholder:text-slate-500 focus:border-violet-400 focus:ring-2 focus:ring-violet-400/25"
+                  className="fintech-input py-3 text-center text-2xl font-bold tracking-[0.4em] tabular-nums"
                   placeholder="000000"
                   maxLength="6"
                   required
@@ -251,14 +251,14 @@ export default function Register() {
                 <button
                   type="button"
                   onClick={() => setShowOtpForm(false)}
-                  className="w-1/3 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/10"
+                  className="fintech-btn-secondary w-1/3"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="glass-btn-primary w-2/3 py-2.5"
+                  className="fintech-btn-primary w-2/3"
                 >
                   {isLoading ? "Verifying..." : "Verify & Sign up"}
                 </button>
@@ -269,7 +269,7 @@ export default function Register() {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isLoading || resendSeconds > 0}
-                  className="text-xs font-semibold text-violet-300 transition hover:text-white disabled:cursor-not-allowed disabled:text-slate-500"
+                  className="text-xs font-semibold text-[#059669] transition hover:underline disabled:cursor-not-allowed disabled:opacity-45 dark:text-[#34D399]"
                 >
                   {resendSeconds > 0 ? `Resend OTP in ${resendSeconds}s` : "Resend OTP"}
                 </button>
@@ -277,11 +277,11 @@ export default function Register() {
             </form>
           )}
 
-          <p className="mt-7 text-center text-xs text-slate-400 sm:text-sm">
+          <p className="mt-6 text-center text-xs text-[#64748B] dark:text-[#9CA3AF] sm:text-sm">
             Already have an account?{" "}
             <Link
               to="/login"
-              className="font-semibold text-violet-300 transition hover:text-white"
+              className="font-semibold text-[#059669] hover:underline dark:text-[#34D399]"
             >
               Sign in
             </Link>

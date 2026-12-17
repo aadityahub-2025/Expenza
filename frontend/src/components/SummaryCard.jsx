@@ -1,79 +1,77 @@
 import CountUp from "react-countup";
-import { motion as Motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
+import BentoCard from "./ui/BentoCard";
 
 export default function SummaryCard({
   title,
   value,
-  valueColor = "text-slate-900 dark:text-white",
+  valueColor = "text-[#0F172A] dark:text-[#F9FAFB]",
   numericValue,
   formatValue,
   icon,
-  iconClassName = "bg-violet-500/20 text-violet-300",
+  iconClassName = "bg-emerald-500/10 text-[#059669] dark:text-[#34D399]",
   featured = false,
   trend,
   subtitle,
+  footer,
   delay = 0,
+  className = "",
 }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <Motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : delay }}
-      className={`glass-card glass-card-hover group p-5 ${
-        featured ? "glow-card-violet" : ""
-      }`}
+    <BentoCard
+      variant={featured ? "featured" : "default"}
+      interactive
+      animate
+      delay={delay}
+      className={`p-5 ${className}`}
     >
-      {/* Subtle top-right glow orb */}
-      <div
-        className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full blur-2xl transition-opacity duration-300 ${
-          featured
-            ? "bg-violet-500/35 opacity-90"
-            : "bg-indigo-500/15 opacity-60 group-hover:opacity-100"
-        }`}
-      />
-
-      <div className="relative z-10 flex items-start gap-3.5">
-        {icon && (
-          <span
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-base shadow-inner ${iconClassName}`}
-          >
-            {icon}
-          </span>
-        )}
-
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-300/80">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
             {title}
           </p>
-
-          <h2 className={`mt-1 text-2xl font-bold tracking-tight sm:text-[1.65rem] ${valueColor}`}>
+          <h2
+            className={`mt-2 font-bold tracking-tight tabular-nums ${
+              featured ? "text-3xl sm:text-[2rem]" : "text-xl sm:text-2xl"
+            } ${valueColor}`}
+          >
             {numericValue === undefined ? (
               value
             ) : (
               <CountUp
                 end={numericValue}
-                duration={reduceMotion ? 0 : 0.75}
+                duration={reduceMotion ? 0 : 0.7}
                 formattingFn={formatValue}
               />
             )}
           </h2>
-
-          {trend && (
-            <p className={`mt-1.5 flex items-center gap-1 text-xs font-medium ${trend.colorClass}`}>
-              {trend.icon}
-              <span>{trend.label}</span>
-            </p>
-          )}
-
-          {subtitle && (
-            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-400/80">
-              {subtitle}
-            </p>
-          )}
         </div>
+
+        {icon && (
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] text-lg dark:border-white/[0.08] ${iconClassName}`}
+          >
+            {icon}
+          </span>
+        )}
       </div>
-    </Motion.div>
+
+      {trend && (
+        <p className={`mt-3 flex items-center gap-1.5 text-xs font-medium ${trend.colorClass}`}>
+          {trend.icon}
+          <span>{trend.label}</span>
+        </p>
+      )}
+
+      {subtitle && (
+        <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#9CA3AF]">
+          {subtitle}
+        </p>
+      )}
+
+      {footer}
+    </BentoCard>
   );
 }

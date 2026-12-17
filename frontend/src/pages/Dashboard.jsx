@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { FaChartArea, FaChartPie } from "react-icons/fa";
+import { LuChartArea, LuChartLine, LuChartPie } from "react-icons/lu";
 import { useExpense } from "../context/ExpenseContext";
 import SummaryGrid from "../components/dashboard/SummaryGrid";
 import AnalyticsCard from "../components/dashboard/AnalyticsCard";
@@ -8,6 +8,7 @@ import RecentTransactions from "../components/dashboard/RecentTransactions";
 import AIInsightCard from "../components/dashboard/AIInsightCard";
 import BudgetOverview from "../components/dashboard/BudgetOverview";
 import AreaChartComponent from "../components/AreaChartComponent";
+import LineChartComponent from "../components/LineChartComponent";
 import PieChartComponent from "../components/PieChartComponent";
 import { getLocalMonthString } from "../utils/date";
 
@@ -46,8 +47,8 @@ export default function Dashboard() {
   const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
 
   return (
-    <div className="space-y-5">
-      {/* Row 1: 4 Glowing KPI Cards */}
+    <div className="space-y-4 sm:space-y-5">
+      {/* Row 1: Asymmetric Financial Summary Bento */}
       <SummaryGrid
         savings={savings}
         totalIncome={totalIncome}
@@ -55,25 +56,27 @@ export default function Dashboard() {
         prevMonthExpense={prevMonthExpense}
       />
 
-      {/* Row 2: Smooth Income vs Expenses Curve + Category Donut */}
-      <div className="grid gap-5 xl:grid-cols-[1.45fr_1fr]">
+      {/* Row 2: Income vs Expenses + Category Breakdown */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <AnalyticsCard
           title="Income vs Expenses"
-          icon={<FaChartArea />}
+          subtitle="Cash flow over time"
+          icon={<LuChartArea />}
+          className="xl:col-span-7"
           action={
             <select
               aria-label="Chart timeframe"
               value={chartMonths}
               onChange={(e) => setChartMonths(Number(e.target.value))}
-              className="rounded-xl border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none dark:border-white/15 dark:bg-white/[0.07] dark:text-slate-200"
+              className="fintech-input w-auto py-1.5 px-3 text-xs dark:bg-[#111827]"
             >
-              <option value={6} className="dark:bg-[#141634]">
+              <option value={6} className="dark:bg-[#151D2B]">
                 Last 6 Months
               </option>
-              <option value={12} className="dark:bg-[#141634]">
+              <option value={12} className="dark:bg-[#151D2B]">
                 Last 12 Months
               </option>
-              <option value={3} className="dark:bg-[#141634]">
+              <option value={3} className="dark:bg-[#151D2B]">
                 Last 3 Months
               </option>
             </select>
@@ -82,21 +85,45 @@ export default function Dashboard() {
           <AreaChartComponent monthsCount={chartMonths} />
         </AnalyticsCard>
 
-        <AnalyticsCard title="Spending by Category" icon={<FaChartPie />}>
+        <AnalyticsCard
+          title="Category-wise Expenses"
+          subtitle={currentMonthExpenses.length > 0 ? "Current month share" : "All recorded"}
+          icon={<LuChartPie />}
+          className="xl:col-span-5"
+        >
           <PieChartComponent
             items={currentMonthExpenses.length > 0 ? currentMonthExpenses : expenses}
           />
         </AnalyticsCard>
       </div>
 
-      {/* Row 3: Recent Transactions + AI Insight + This Month's Budget */}
-      <div className="grid gap-5 lg:grid-cols-3">
+      {/* Row 3: Monthly Spending Trend + Budget Overview */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <AnalyticsCard
+          title="Monthly Spending Trend"
+          subtitle="Last 6 months"
+          icon={<LuChartLine />}
+          className="xl:col-span-7"
+        >
+          <LineChartComponent />
+        </AnalyticsCard>
+
+        <BudgetOverview
+          budgets={budgets}
+          expenses={expenses}
+          className="xl:col-span-5"
+        />
+      </div>
+
+      {/* Row 4: Recent Transactions + AI Insights */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <RecentTransactions
           expenses={expenses}
           isLoading={isLoading}
           onEdit={editExpense}
           onAddExpense={openAddExpense}
           onDelete={deleteExpense}
+          className="xl:col-span-8"
         />
 
         <AIInsightCard
@@ -105,9 +132,8 @@ export default function Dashboard() {
           totalIncome={totalIncome}
           savings={savings}
           topCategory={topCategory}
+          className="xl:col-span-4"
         />
-
-        <BudgetOverview budgets={budgets} expenses={expenses} />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { FaPlus, FaSearch } from "react-icons/fa";
+import { LuPlus, LuSearch } from "react-icons/lu";
+import BentoCard from "../components/ui/BentoCard";
 import ExpenseTable from "../components/ExpenseTable";
 import { useExpense } from "../context/ExpenseContext";
 import { CATEGORY_NAMES } from "../utils/categories";
@@ -32,15 +33,15 @@ export default function Transactions() {
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
-            All Transactions
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-[#F9FAFB] sm:text-2xl">
+            Transactions
           </h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            {filteredExpenses.length} transactions · Total{" "}
-            <span className="font-semibold text-rose-500 dark:text-pink-400">
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF] sm:text-sm">
+            {filteredExpenses.length} items · Total{" "}
+            <span className="font-semibold tabular-nums text-[#DC2626] dark:text-[#F87171]">
               {formatCurrency(filteredTotal)}
             </span>
           </p>
@@ -49,38 +50,38 @@ export default function Transactions() {
         <button
           type="button"
           onClick={openAddExpense}
-          className="glass-btn-primary"
+          className="fintech-btn-primary self-start sm:self-auto"
         >
-          <FaPlus className="text-xs" />
+          <LuPlus className="text-base" />
           Add Expense
         </button>
       </div>
 
       {/* Filters */}
-      <div className="glass-card p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <BentoCard className="p-4">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-xs">
-            <FaSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400" />
+            <LuSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#64748B] dark:text-[#9CA3AF]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search title, category, or date..."
               aria-label="Filter transactions"
-              className="glass-input pl-9"
+              className="fintech-input pl-9"
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {["All", ...CATEGORY_NAMES].map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition ${
                   selectedCategory === cat
-                    ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-[0_6px_18px_rgba(124,58,237,0.35)]"
-                    : "border border-slate-200/80 bg-white/70 text-slate-600 hover:border-violet-400/50 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10"
+                    ? "border-emerald-500/30 bg-[#059669] text-white dark:bg-[#10B981] dark:text-[#042117]"
+                    : "border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:text-[#0F172A] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]"
                 }`}
               >
                 {cat}
@@ -88,16 +89,16 @@ export default function Transactions() {
             ))}
           </div>
         </div>
-      </div>
+      </BentoCard>
 
-      {/* Glass Table */}
-      <div className="glass-card p-5 sm:p-6">
+      {/* Table / Mobile Cards */}
+      <BentoCard className="p-4 sm:p-6">
         <ExpenseTable
           items={filteredExpenses}
           onEdit={editExpense}
           onAddExpense={openAddExpense}
         />
-      </div>
+      </BentoCard>
     </div>
   );
 }

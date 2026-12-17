@@ -1,9 +1,16 @@
 import { useMemo } from "react";
-import { FaMagic, FaExclamationTriangle, FaCheckCircle, FaLightbulb } from "react-icons/fa";
+import {
+  LuCircleCheck,
+  LuLightbulb,
+  LuSparkles,
+  LuTriangleAlert,
+} from "react-icons/lu";
 import { useExpense } from "../context/ExpenseContext";
 import { getCategoryMeta } from "../utils/categories";
 import { getLocalMonthString } from "../utils/date";
 import { formatCurrency } from "../utils/formatCurrency";
+import BentoCard from "../components/ui/BentoCard";
+import Badge from "../components/ui/Badge";
 import Illustration from "../components/Illustration";
 
 export default function AIInsights() {
@@ -31,7 +38,7 @@ export default function AIInsights() {
           {
             type: "info",
             text: "Add your first expense this month to see personalized insights.",
-            icon: <FaLightbulb />,
+            icon: <LuLightbulb />,
           },
         ],
       };
@@ -47,7 +54,7 @@ export default function AIInsights() {
       {
         type: "warning",
         text: `${highestCategory[0]} is your highest-spending category at ${formatCurrency(highestCategory[1])}.`,
-        icon: <FaExclamationTriangle />,
+        icon: <LuTriangleAlert />,
       },
     ];
 
@@ -60,14 +67,14 @@ export default function AIInsights() {
         result.push({
           type: "warning",
           text: `Needs spending is ${formatCurrency(typeTotals.needs)} against a recommended ${formatCurrency(needsTarget)}.`,
-          icon: <FaExclamationTriangle />,
+          icon: <LuTriangleAlert />,
         });
       }
       if (typeTotals.wants > wantsTarget) {
         result.push({
           type: "danger",
           text: `Wants spending is ${formatCurrency(typeTotals.wants)} against a recommended ${formatCurrency(wantsTarget)}.`,
-          icon: <FaExclamationTriangle />,
+          icon: <LuTriangleAlert />,
         });
       }
       result.push({
@@ -76,7 +83,7 @@ export default function AIInsights() {
           savings >= savingsTarget
             ? `Your current savings of ${formatCurrency(savings)} meet the 20% target.`
             : `You are ${formatCurrency(Math.max(0, savingsTarget - savings))} short of the 20% savings target.`,
-        icon: savings >= savingsTarget ? <FaCheckCircle /> : <FaLightbulb />,
+        icon: savings >= savingsTarget ? <LuCircleCheck /> : <LuLightbulb />,
       });
     }
 
@@ -87,7 +94,7 @@ export default function AIInsights() {
         result.push({
           type: "danger",
           text: `${category} is over budget by ${formatCurrency(spent - numericLimit)}.`,
-          icon: <FaExclamationTriangle />,
+          icon: <LuTriangleAlert />,
         });
       }
     });
@@ -96,39 +103,31 @@ export default function AIInsights() {
   }, [budgets, expenses, savings, totalIncome]);
 
   const ruleRows = [
-    { label: "Needs (50%)", spent: spentByType.needs, target: totalIncome * 0.5, color: "from-indigo-500 to-violet-500" },
-    { label: "Wants (30%)", spent: spentByType.wants, target: totalIncome * 0.3, color: "from-fuchsia-500 to-pink-500" },
-    { label: "Savings (20%)", spent: Math.max(0, savings), target: totalIncome * 0.2, color: "from-emerald-500 to-teal-400" },
+    { label: "Needs (50%)", spent: spentByType.needs, target: totalIncome * 0.5, barClass: "bg-[#10B981]" },
+    { label: "Wants (30%)", spent: spentByType.wants, target: totalIncome * 0.3, barClass: "bg-[#FBBF24]" },
+    { label: "Savings (20%)", spent: Math.max(0, savings), target: totalIncome * 0.2, barClass: "bg-[#22C55E]" },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="glass-card glow-card-violet p-6">
-        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-xl text-white shadow-[0_0_24px_rgba(139,92,246,0.45)]">
-              <FaMagic />
+    <div className="space-y-4 sm:space-y-5">
+      <BentoCard variant="featured" className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/15 text-lg text-[#059669] dark:text-[#34D399]">
+              <LuSparkles />
             </span>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+                <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#F9FAFB] sm:text-2xl">
                   AI Insights
                 </h1>
-                <span className="rounded-full border border-violet-400/30 bg-violet-500/20 px-2 py-0.5 text-[10px] font-semibold text-violet-700 dark:text-violet-200">
-                  50/30/20 Engine
-                </span>
+                <Badge tone="emerald">50/30/20 Engine</Badge>
               </div>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-300 sm:text-sm">
-                Smart recommendations generated from this month&apos;s real transactions.
+              <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF] sm:text-sm">
+                Actionable financial guidance from this month&apos;s actual activity.
               </p>
             </div>
           </div>
-
-          <Illustration
-            name="chatbot-avatar"
-            alt="Expenza AI Assistant"
-            className="h-16 w-16 rounded-2xl border border-white/20 shadow-lg"
-          />
         </div>
 
         {totalIncome > 0 && (
@@ -138,18 +137,18 @@ export default function AIInsights() {
               return (
                 <div
                   key={row.label}
-                  className="rounded-2xl border border-slate-200/70 bg-white/60 p-4 dark:border-white/10 dark:bg-white/[0.04]"
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-white/[0.08] dark:bg-white/[0.03]"
                 >
-                  <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <div className="flex items-center justify-between text-xs font-semibold text-[#0F172A] dark:text-[#F9FAFB]">
                     <span>{row.label}</span>
-                    <span>{pct}%</span>
+                    <span className="tabular-nums">{pct}%</span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs tabular-nums text-[#64748B] dark:text-[#9CA3AF]">
                     {formatCurrency(row.spent)} / {formatCurrency(row.target)}
                   </p>
-                  <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
+                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
                     <div
-                      className={`h-full rounded-full bg-gradient-to-r ${row.color}`}
+                      className={`h-full rounded-full ${row.barClass}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -158,37 +157,37 @@ export default function AIInsights() {
             })}
           </div>
         )}
-      </div>
+      </BentoCard>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {insights.length === 1 && insights[0].type === "info" && (
           <Illustration
             name="empty-insights"
             alt="A friendly AI lightbulb robot"
-            className="mx-auto w-full max-w-xs rounded-2xl"
+            className="mx-auto w-full max-w-xs rounded-xl"
           />
         )}
 
         {insights.map((insight, index) => {
           const styles = {
             danger:
-              "border-rose-300/60 bg-rose-50/85 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-200",
+              "border-red-500/25 bg-red-500/10 text-[#DC2626] dark:text-[#F87171]",
             warning:
-              "border-amber-300/60 bg-amber-50/85 text-amber-800 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200",
+              "border-amber-500/25 bg-amber-500/10 text-[#D97706] dark:text-[#FBBF24]",
             success:
-              "border-emerald-300/60 bg-emerald-50/85 text-emerald-800 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200",
+              "border-emerald-500/25 bg-emerald-500/10 text-[#059669] dark:text-[#34D399]",
             info:
-              "border-violet-300/60 bg-violet-50/85 text-violet-900 dark:border-violet-400/30 dark:bg-violet-500/15 dark:text-violet-200",
+              "border-[#E2E8F0] bg-white text-[#0F172A] dark:border-white/[0.08] dark:bg-[#151D2B] dark:text-[#F9FAFB]",
           }[insight.type];
 
           return (
             <div
               key={index}
-              className={`${styles} flex items-start gap-4 rounded-2xl border p-5 backdrop-blur-xl transition`}
+              className={`${styles} flex items-start gap-3.5 rounded-2xl border p-4 sm:p-5`}
             >
               <div className="mt-0.5 text-lg">{insight.icon}</div>
               <div>
-                <h3 className="text-sm font-bold">Insight #{index + 1}</h3>
+                <h3 className="text-sm font-semibold">Insight #{index + 1}</h3>
                 <p className="mt-1 text-sm opacity-90">{insight.text}</p>
               </div>
             </div>

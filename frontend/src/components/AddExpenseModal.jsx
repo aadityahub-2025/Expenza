@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaTimes } from "react-icons/fa";
+import { LuX } from "react-icons/lu";
 import toast from "react-hot-toast";
 import { useExpense } from "../context/ExpenseContext";
 import { getLocalDateString } from "../utils/date";
@@ -90,60 +90,68 @@ export default function AddExpenseModal({ open, onClose, expense }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0F19]/70 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="expense-modal-title"
-        className="glass-panel w-full max-w-[480px] rounded-3xl p-6"
+        className="bento-card w-full max-w-[460px] p-6"
       >
-        <div className="mb-6 flex items-center justify-between">
-          <h2 id="expense-modal-title" className="text-xl font-bold text-slate-900 dark:text-white">
-            {expense ? "Edit Expense" : "Add Expense"}
-          </h2>
+        <div className="mb-5 flex items-center justify-between">
+          <div>
+            <h2
+              id="expense-modal-title"
+              className="text-lg font-bold text-[#0F172A] dark:text-[#F9FAFB]"
+            >
+              {expense ? "Edit Expense" : "Add Expense"}
+            </h2>
+            <p className="text-xs text-[#64748B] dark:text-[#9CA3AF]">
+              Record accurate transaction details below.
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Close expense dialog"
-            className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+            className="rounded-xl border border-[#E2E8F0] p-2 text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A] dark:border-white/[0.08] dark:text-[#9CA3AF] dark:hover:bg-white/[0.06] dark:hover:text-[#F9FAFB]"
           >
-            <FaTimes />
+            <LuX className="text-base" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
               Expense Title
             </label>
             <input
               type="text"
               name="title"
-              placeholder="e.g. Zomato Order"
+              placeholder="e.g. Monthly groceries"
               value={form.title}
               onChange={handleChange}
-              className="glass-input"
+              className="fintech-input"
               required
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
               Category
             </label>
             <select
               name="category"
               value={form.category}
               onChange={handleChange}
-              className="glass-input dark:bg-[#191c3d]"
+              className="fintech-input dark:bg-[#111827]"
               required
             >
-              <option value="" className="dark:bg-[#141634]">
+              <option value="" className="dark:bg-[#151D2B]">
                 Select Category
               </option>
               {CATEGORY_NAMES.map((category) => (
-                <option key={category} value={category} className="dark:bg-[#141634]">
+                <option key={category} value={category} className="dark:bg-[#151D2B]">
                   {category}
                 </option>
               ))}
@@ -152,7 +160,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                 Amount
               </label>
               <input
@@ -161,13 +169,13 @@ export default function AddExpenseModal({ open, onClose, expense }) {
                 placeholder="0"
                 value={form.amount}
                 onChange={handleChange}
-                className="glass-input"
+                className="fintech-input tabular-nums"
                 required
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              <label className="mb-1.5 block text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
                 Date
               </label>
               <input
@@ -175,19 +183,28 @@ export default function AddExpenseModal({ open, onClose, expense }) {
                 name="date"
                 value={form.date}
                 onChange={handleChange}
-                className="glass-input"
+                className="fintech-input"
                 required
               />
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="glass-btn-primary mt-2 w-full py-3"
-          >
-            {isSubmitting ? "Saving..." : expense ? "Save Changes" : "Add Expense"}
-          </button>
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="fintech-btn-secondary w-1/3"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="fintech-btn-primary w-2/3"
+            >
+              {isSubmitting ? "Saving..." : expense ? "Save Changes" : "Add Expense"}
+            </button>
+          </div>
         </form>
       </div>
     </div>

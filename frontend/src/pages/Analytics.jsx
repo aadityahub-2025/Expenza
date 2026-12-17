@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useExpense } from "../context/ExpenseContext";
+import BentoCard from "../components/ui/BentoCard";
 import BarChartComponent from "../components/BarChartComponent";
 import PieChartComponent from "../components/PieChartComponent";
 import AreaChartComponent from "../components/AreaChartComponent";
@@ -30,27 +31,27 @@ export default function Analytics() {
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <h1 className="text-xl font-bold text-[#0F172A] dark:text-[#F9FAFB] sm:text-2xl">
             Analytics &amp; Reports
           </h1>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-            Deep-dive into your spending patterns and cash flow.
+          <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF] sm:text-sm">
+            Spending patterns, category splits, and cash-flow curves.
           </p>
         </div>
 
-        <div className="inline-flex rounded-2xl border border-slate-200/80 bg-white/70 p-1 backdrop-blur-md dark:border-white/15 dark:bg-white/[0.06]">
+        <div className="inline-flex self-start rounded-xl border border-[#E2E8F0] bg-white p-1 dark:border-white/[0.08] dark:bg-[#151D2B] sm:self-auto">
           {["Monthly", "Yearly", "Category"].map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setActiveTab(tab)}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
                 activeTab === tab
-                  ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-[0_6px_18px_rgba(124,58,237,0.35)]"
-                  : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                  ? "bg-[#059669] text-white dark:bg-[#10B981] dark:text-[#042117]"
+                  : "text-[#64748B] hover:text-[#0F172A] dark:text-[#9CA3AF] dark:hover:text-[#F9FAFB]"
               }`}
             >
               {tab}
@@ -59,38 +60,38 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* KPI Summary Strip */}
+      {/* KPI Strip */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="glass-card p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <BentoCard className="p-5">
+          <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
             Monthly Income
           </p>
-          <h3 className="mt-2 text-2xl font-bold text-emerald-500">
+          <h3 className="mt-1.5 text-2xl font-bold tabular-nums text-[#16A34A] dark:text-[#22C55E]">
             {formatCurrency(totalIncome)}
           </h3>
-        </div>
+        </BentoCard>
 
-        <div className="glass-card p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <BentoCard className="p-5">
+          <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
             {activeTab} Expenses
           </p>
-          <h3 className="mt-2 text-2xl font-bold text-rose-500 dark:text-pink-400">
+          <h3 className="mt-1.5 text-2xl font-bold tabular-nums text-[#DC2626] dark:text-[#F87171]">
             {formatCurrency(activeTab === "Monthly" ? monthlyExpense : activeSpendTotal)}
           </h3>
-        </div>
+        </BentoCard>
 
-        <div className="glass-card p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <BentoCard className="p-5">
+          <p className="text-xs font-medium text-[#64748B] dark:text-[#9CA3AF]">
             All-Time Expenses
           </p>
-          <h3 className="mt-2 text-2xl font-bold text-violet-600 dark:text-violet-300">
+          <h3 className="mt-1.5 text-2xl font-bold tabular-nums text-[#0F172A] dark:text-[#F9FAFB]">
             {formatCurrency(totalExpense)}
           </h3>
-        </div>
+        </BentoCard>
       </div>
 
       {activeTab === "Category" ? (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <AnalyticsCard title="Category Distribution" subtitle="All recorded expenses">
             <PieChartComponent items={filteredExpenses} />
           </AnalyticsCard>
@@ -99,7 +100,7 @@ export default function Analytics() {
           </AnalyticsCard>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <AnalyticsCard
             title={activeTab === "Monthly" ? "Weekly Spending" : "Monthly Breakdown"}
             subtitle={
@@ -123,7 +124,7 @@ export default function Analytics() {
 
           <AnalyticsCard
             title="Income vs Expenses Curve"
-            subtitle="6-month smooth cash flow trend"
+            subtitle="6-month cash flow comparison"
             className="lg:col-span-2"
           >
             <AreaChartComponent monthsCount={6} />

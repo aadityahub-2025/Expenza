@@ -1,6 +1,13 @@
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { FaArrowRight, FaEdit, FaListUl, FaTrash } from "react-icons/fa";
+import {
+  LuArrowDownRight,
+  LuArrowLeftRight,
+  LuArrowRight,
+  LuPencil,
+  LuTrash2,
+} from "react-icons/lu";
+import BentoCard from "../ui/BentoCard";
 import CategoryIcon from "../CategoryIcon";
 import Loader from "../Loader";
 import Illustration from "../Illustration";
@@ -18,8 +25,9 @@ export default function RecentTransactions({
   onEdit,
   onAddExpense,
   onDelete,
+  className = "",
 }) {
-  const recentExpenses = expenses.slice(0, 4);
+  const recentExpenses = expenses.slice(0, 5);
 
   const handleDelete = async (id) => {
     try {
@@ -31,23 +39,28 @@ export default function RecentTransactions({
   };
 
   return (
-    <section className="glass-card flex flex-col justify-between p-5 sm:p-6">
+    <BentoCard className={`flex flex-col justify-between p-5 sm:p-6 ${className}`}>
       <div>
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-violet-300/30 bg-violet-500/15 text-xs text-violet-600 dark:border-white/15 dark:bg-white/10 dark:text-violet-300">
-              <FaListUl />
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#059669] dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-[#34D399]">
+              <LuArrowLeftRight />
             </span>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-              Recent Transactions
-            </h2>
+            <div>
+              <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#F9FAFB] sm:text-base">
+                Recent Transactions
+              </h2>
+              <p className="text-xs text-[#64748B] dark:text-[#9CA3AF]">
+                Latest recorded activity
+              </p>
+            </div>
           </div>
 
           <Link
             to="/dashboard/transactions"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 transition hover:text-violet-500 dark:text-slate-300 dark:hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] transition hover:underline dark:text-[#34D399]"
           >
-            View All <FaArrowRight className="text-[10px]" />
+            View All <LuArrowRight className="text-xs" />
           </Link>
         </div>
 
@@ -58,58 +71,59 @@ export default function RecentTransactions({
             <Illustration
               name="empty-transactions"
               alt="Empty wallet with a magnifying glass"
-              className="mx-auto w-full max-w-[180px] rounded-2xl opacity-90"
+              className="mx-auto w-full max-w-[180px] rounded-xl opacity-90"
             />
-            <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-xs text-[#64748B] dark:text-[#9CA3AF]">
               No transactions recorded yet.
             </p>
             <button
               type="button"
               onClick={onAddExpense}
-              className="mt-2 text-xs font-semibold text-violet-600 hover:underline dark:text-violet-300"
+              className="mt-2 text-xs font-semibold text-[#059669] hover:underline dark:text-[#34D399]"
             >
               Add your first expense
             </button>
           </div>
         ) : (
-          <div className="space-y-2.5">
+          <div className="divide-y divide-[#E2E8F0] dark:divide-white/[0.06]">
             {recentExpenses.map((expense) => (
               <div
                 key={expense.id}
-                className="group flex items-center gap-3 rounded-2xl border border-slate-200/60 bg-white/60 p-3 transition hover:border-violet-300/50 hover:bg-white dark:border-white/[0.07] dark:bg-white/[0.04] dark:hover:border-white/20 dark:hover:bg-white/[0.08]"
+                className="group flex items-center gap-3 py-3 transition-colors first:pt-1 last:pb-1"
               >
                 <CategoryIcon category={expense.category} />
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-[#F9FAFB]">
                     {expense.title}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#9CA3AF]">
                     {expense.category} · {formatShortDate(expense.date)}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-bold text-rose-500 dark:text-pink-400">
-                    - {formatCurrency(expense.amount)}
-                  </p>
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-[#DC2626] dark:text-[#F87171]">
+                    <LuArrowDownRight className="text-xs" />
+                    -{formatCurrency(expense.amount)}
+                  </span>
 
-                  <div className="hidden items-center gap-1 opacity-0 transition group-hover:opacity-100 sm:flex">
+                  <div className="flex items-center gap-1 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
                     <button
                       type="button"
                       onClick={() => onEdit(expense)}
                       aria-label={`Edit ${expense.title}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-violet-500/15 hover:text-violet-500 dark:hover:text-violet-300"
+                      className="rounded-lg p-1.5 text-[#64748B] transition hover:bg-emerald-500/10 hover:text-[#059669] dark:text-[#9CA3AF] dark:hover:text-[#34D399]"
                     >
-                      <FaEdit className="text-xs" />
+                      <LuPencil className="text-xs" />
                     </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(expense.id)}
                       aria-label={`Delete ${expense.title}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-500"
+                      className="rounded-lg p-1.5 text-[#64748B] transition hover:bg-red-500/10 hover:text-[#DC2626] dark:text-[#9CA3AF] dark:hover:text-[#F87171]"
                     >
-                      <FaTrash className="text-xs" />
+                      <LuTrash2 className="text-xs" />
                     </button>
                   </div>
                 </div>
@@ -118,6 +132,6 @@ export default function RecentTransactions({
           </div>
         )}
       </div>
-    </section>
+    </BentoCard>
   );
 }
