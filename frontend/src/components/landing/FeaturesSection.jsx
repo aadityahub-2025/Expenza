@@ -22,15 +22,17 @@ export default function FeaturesSection() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <section id="features" className="scroll-mt-24 bg-white py-20 lg:py-28">
+    <section id="features" className="scroll-mt-24 bg-[#080b1d] py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-brand-indigo">Features</p>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-300">
+            Features
+          </p>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Everything You Need to Manage Your Money
           </h2>
-          <p className="mt-4 text-lg text-slate-600">
-            Powerful tools designed to make everyday financial management simple.
+          <p className="mt-4 text-base text-slate-300 sm:text-lg">
+            Powerful tools designed to make everyday financial management effortless.
           </p>
         </div>
 
@@ -41,14 +43,14 @@ export default function FeaturesSection() {
               initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : index * 0.06 }}
-              className="group rounded-3xl border border-slate-100 bg-slate-50 p-7 transition hover:-translate-y-1 hover:border-indigo-100 hover:bg-white hover:shadow-xl"
+              transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : index * 0.05 }}
+              className="group rounded-3xl border border-white/10 bg-[#131533]/60 p-7 backdrop-blur-xl transition hover:-translate-y-1 hover:border-violet-400/40 hover:bg-[#191c42]/70 hover:shadow-[0_18px_45px_rgba(124,58,237,0.22)]"
             >
-              <span className="inline-flex rounded-2xl bg-white p-4 text-xl text-brand-indigo shadow-sm transition group-hover:bg-brand-indigo group-hover:text-white">
+              <span className="inline-flex rounded-2xl border border-violet-400/25 bg-violet-500/15 p-4 text-xl text-violet-300 transition group-hover:bg-gradient-to-br group-hover:from-indigo-500 group-hover:to-violet-500 group-hover:text-white">
                 {createElement(FeatureIcon, { className: "h-full w-full" })}
               </span>
-              <h3 className="mt-6 text-xl font-bold text-slate-900">{title}</h3>
-              <p className="mt-3 leading-7 text-slate-600">{text}</p>
+              <h3 className="mt-6 text-xl font-bold text-white">{title}</h3>
+              <p className="mt-3 leading-7 text-slate-300/85">{text}</p>
             </Motion.article>
           ))}
         </div>

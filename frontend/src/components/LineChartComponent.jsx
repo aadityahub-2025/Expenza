@@ -3,18 +3,23 @@ import {
   LineChart,
   Line,
   XAxis,
- YAxis,
+  YAxis,
   Tooltip,
   CartesianGrid,
 } from "recharts";
 
 import { useExpense } from "../context/ExpenseContext";
+import { useTheme } from "../context/ThemeContext";
+import { formatCompactCurrency, formatCurrency } from "../utils/formatCurrency";
 import Loader from "./Loader";
-import { formatCurrency } from "../utils/formatCurrency";
 
-export default function LineChartComponent() {
+export default function LineChartComponent({ items }) {
   const { expenses, isLoading } = useExpense();
-  const axisColor = document.documentElement.classList.contains("dark") ? "#94a3b8" : "#64748b";
+  const { isDarkMode } = useTheme();
+  const sourceExpenses = items ?? expenses;
+
+  const axisColor = isDarkMode ? "#94a3b8" : "#64748b";
+  const gridColor = isDarkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)";
 
   const months = Array.from({ length: 6 }, (_, index) => {
     const date = new Date();
@@ -28,32 +33,45 @@ export default function LineChartComponent() {
 
   const chartData = months.map((month) => ({
     label: month.label,
-    amount: expenses
+    amount: sourceExpenses
       .filter((expense) => expense.date.startsWith(month.key))
       .reduce((sum, expense) => sum + Number(expense.amount), 0),
   }));
 
   if (isLoading) return <Loader rows={3} />;
   if (chartData.every((item) => item.amount === 0)) {
-    return <p className="text-sm text-slate-400 text-center py-16">No trend data to display.</p>;
+    return <p className="py-16 text-center text-sm text-slate-400">No trend data to display.</p>;
   }
 
   return (
     <ResponsiveContainer width="100%" height={240}>
       <LineChart data={chartData}>
-        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" opacity={0.7} />
+        <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={gridColor} />
         <XAxis dataKey="label" stroke={axisColor} tickLine={false} axisLine={false} fontSize={12} />
-        <YAxis stroke={axisColor} tickLine={false} axisLine={false} fontSize={12} tickFormatter={(value) => `₹${Math.round(value / 1000)}k`} />
+        <YAxis
+          stroke={axisColor}
+          tickLine={false}
+          axisLine={false}
+          fontSize={12}
+          width={56}
+          tickFormatter={formatCompactCurrency}
+        />
         <Tooltip
           formatter={(value) => formatCurrency(value)}
-          contentStyle={{ borderRadius: 16, border: "1px solid #e2e8f0", boxShadow: "0 12px 30px rgba(15,23,42,.12)" }}
+          contentStyle={{
+            backgroundColor: isDarkMode ? "rgba(18, 20, 48, 0.94)" : "rgba(255, 255, 255, 0.96)",
+            borderRadius: 16,
+            border: isDarkMode ? "1px solid rgba(255,255,255,0.14)" : "1px solid #e2e8f0",
+            color: isDarkMode ? "#f8fafc" : "#0f172a",
+            boxShadow: "0 14px 35px rgba(4,6,22,0.35)",
+          }}
         />
         <Line
           type="monotone"
           dataKey="amount"
-          stroke="#5B45E8"
+          stroke="#a78bfa"
           strokeWidth={3}
-          dot={{ r: 4, fill: "#5B45E8", strokeWidth: 2, stroke: "#ffffff" }}
+          dot={{ r: 4, fill: "#a78bfa", strokeWidth: 2, stroke: "#ffffff" }}
           activeDot={{ r: 6 }}
         />
       </LineChart>

@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useState } from "react";
+import { Toaster } from "react-hot-toast";
 import Sidebar from "../components/Sidebar";
 import TopNavbar from "../components/TopNavbar";
 import AddExpenseModal from "../components/AddExpenseModal";
@@ -17,20 +18,34 @@ const MainLayout = () => {
     setIsModalOpen(true);
   };
 
+  const openEditExpense = (expense) => {
+    setEditingExpense(expense);
+    setIsModalOpen(true);
+  };
+
   const closeExpenseModal = () => {
     setIsModalOpen(false);
     setEditingExpense(null);
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 dark:bg-[#111827] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200">
+    <div className="glass-app-bg relative flex min-h-screen text-slate-900 transition-colors duration-200 dark:text-slate-100">
+      {/* Decorative atmospheric aurora glows */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-24 bottom-8 h-96 w-96 rounded-full bg-violet-600/20 blur-[120px] dark:bg-violet-600/30" />
+        <div className="absolute right-[-6rem] top-20 h-[28rem] w-[28rem] rounded-full bg-fuchsia-600/10 blur-[130px] dark:bg-fuchsia-600/20" />
+        <div className="absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-500/10 blur-[120px] dark:bg-indigo-600/20" />
+      </div>
+
       {isSidebarOpen && (
         <button
+          type="button"
           aria-label="Close navigation"
-          className="fixed inset-0 bg-slate-950/50 z-30 lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-sm lg:hidden"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
+
       <Sidebar
         open={isSidebarOpen}
         collapsed={isSidebarCollapsed}
@@ -38,19 +53,24 @@ const MainLayout = () => {
         onToggleCollapsed={() => setIsSidebarCollapsed((value) => !value)}
       />
 
-      <div className={`flex-1 flex flex-col min-w-0 transition-[margin] duration-300 ${isSidebarCollapsed ? "lg:ml-20" : "lg:ml-64"}`}>
+      <div
+        className={`relative z-10 flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ${
+          isSidebarCollapsed ? "lg:pl-24" : "lg:pl-[17rem]"
+        }`}
+      >
         <TopNavbar
           onMenuClick={() => setIsSidebarOpen(true)}
+          onAddExpense={openAddExpense}
+          onEditExpense={openEditExpense}
         />
 
-        <main className="flex-1 bg-[#f7f7fc] p-4 dark:bg-brand-dark sm:p-6 lg:p-8">
-          <Outlet context={{
-            openAddExpense,
-            editExpense: (expense) => {
-              setEditingExpense(expense);
-              setIsModalOpen(true);
-            },
-          }} />
+        <main className="flex-1 p-4 sm:p-6 lg:p-7">
+          <Outlet
+            context={{
+              openAddExpense,
+              editExpense: openEditExpense,
+            }}
+          />
         </main>
       </div>
 
@@ -61,6 +81,13 @@ const MainLayout = () => {
       />
       <FloatingButton onClick={openAddExpense} />
       <ChatBot />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          className:
+            "!rounded-2xl !border !border-white/15 !bg-[#161838]/90 !text-white !backdrop-blur-xl !shadow-glass",
+        }}
+      />
     </div>
   );
 };

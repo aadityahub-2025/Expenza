@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useExpense } from "../context/ExpenseContext";
-import toast, { Toaster } from 'react-hot-toast';
+import toast from "react-hot-toast";
 import { CATEGORY_NAMES } from "../utils/categories";
 import { formatCurrency } from "../utils/formatCurrency";
+import { getLocalMonthString } from "../utils/date";
 import Illustration from "../components/Illustration";
 import CategoryIcon from "../components/CategoryIcon";
 import { motion as Motion, useReducedMotion } from "framer-motion";
@@ -10,7 +11,11 @@ import { motion as Motion, useReducedMotion } from "framer-motion";
 export default function BudgetPlanner() {
   const { budgets, updateBudget, expenses } = useExpense();
   const [localBudgets, setLocalBudgets] = useState({});
+  const [isSaving, setIsSaving] = useState(false);
   const reduceMotion = useReducedMotion();
+
+  const currentMonth = getLocalMonthString();
+  const monthlyExpenses = expenses.filter((e) => e.date.startsWith(currentMonth));
   const hasLimits = Object.values(localBudgets).some((value) => Number(value) > 0);
 
   useEffect(() => {
@@ -22,6 +27,7 @@ export default function BudgetPlanner() {
   };
 
   const handleSave = async () => {
+    setIsSaving(true);
     try {
       const changes = CATEGORY_NAMES.filter(
         (category) => Number(localBudgets[category] ?? 0) !== Number(budgets[category] ?? 0)
@@ -32,30 +38,91 @@ export default function BudgetPlanner() {
       toast.success("Budgets saved successfully!");
     } catch (error) {
       toast.error(error.message || "Failed to save one or more budgets.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const getCategorySpent = (category) => {
-    return expenses
+  const getCategorySpent = (category) =>
+    monthlyExpenses
       .filter((e) => e.category === category)
-      .reduce((sum, item) => sum + item.amount, 0);
-  };
+      .reduce((sum, item) => sum + Number(item.amount), 0);
+
+  const totalBudget = CATEGORY_NAMES.reduce(
+    (sum, category) => sum + Math.max(0, Number(localBudgets[category] ?? 0)),
+    0
+  );
+  const totalBudgetedSpent = CATEGORY_NAMES.reduce((sum, category) => {
+    const limit = Number(localBudgets[category] ?? 0);
+    return limit > 0 ? sum + getCategorySpent(category) : sum;
+  }, 0);
 
   return (
-    <div className="space-y-6">
-      <Toaster position="top-right" />
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Budget Planner
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+            Current-month limits &amp; tracking ({currentMonth})
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving}
+          className="glass-btn-primary px-6 py-2.5"
+        >
+          {isSaving ? "Saving..." : "Save Budgets"}
+        </button>
+      </div>
+
+      {hasLimits && (
+        <div className="glass-card glow-card-violet p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-300">
+                Total Monthly Budget Usage
+              </p>
+              <p className="mt-1 text-xl font-bold text-slate-900 dark:text-white">
+                {formatCurrency(totalBudgetedSpent)}{" "}
+                <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
+                  of {formatCurrency(totalBudget)}
+                </span>
+              </p>
+            </div>
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                totalBudgetedSpent > totalBudget
+                  ? "bg-rose-500/20 text-rose-600 dark:text-rose-300"
+                  : "bg-emerald-500/20 text-emerald-600 dark:text-emerald-300"
+              }`}
+            >
+              {totalBudget > 0
+                ? `${Math.round((totalBudgetedSpent / totalBudget) * 100)}% used`
+                : "0% used"}
+            </span>
+          </div>
+        </div>
+      )}
+
       {!hasLimits && (
-        <div className="bg-white dark:bg-[#1f2937] border border-slate-100 dark:border-slate-800 rounded-2xl p-6 text-center">
+        <div className="glass-card p-6 text-center">
           <Illustration
             name="empty-budget"
             alt="Piggy bank beside an empty budget gauge"
-            className="w-full max-w-sm mx-auto rounded-2xl"
+            className="mx-auto w-full max-w-xs rounded-2xl"
           />
-          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">Set a limit for any category to start your budget.</p>
+          <p className="mt-3 text-sm text-slate-500 dark:text-slate-300">
+            Set a monthly limit for any category below to start tracking your budget.
+          </p>
         </div>
       )}
-      <div className="bg-white dark:bg-[#1f2937] rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm p-8 transition-colors">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <div className="glass-card p-5 sm:p-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {CATEGORY_NAMES.map((category) => {
             const spent = getCategorySpent(category);
             const limit = Number(localBudgets[category] ?? 0);
@@ -63,49 +130,55 @@ export default function BudgetPlanner() {
             const isOver = limit > 0 && spent > limit;
 
             return (
-              <div key={category} className="border border-slate-100 dark:border-slate-700 rounded-xl p-5 flex flex-col justify-between hover:border-indigo-100 dark:hover:border-indigo-500 transition-colors shadow-sm bg-slate-50 dark:bg-slate-800/50">
-                <div className="flex justify-between items-start mb-4">
+              <div
+                key={category}
+                className="rounded-2xl border border-slate-200/70 bg-white/60 p-5 transition hover:border-violet-400/40 dark:border-white/10 dark:bg-white/[0.04] dark:hover:bg-white/[0.07]"
+              >
+                <div className="mb-4 flex items-start justify-between gap-3">
                   <div>
-                    <span className="inline-flex items-center gap-2">
+                    <span className="inline-flex items-center gap-2.5">
                       <CategoryIcon category={category} />
-                      <h3 className="font-semibold text-slate-800 dark:text-slate-200">{category}</h3>
+                      <h3 className="font-semibold text-slate-900 dark:text-white">
+                        {category}
+                      </h3>
                     </span>
-                    <p className={`text-xs mt-1 ${isOver ? 'text-red-500 font-bold' : 'text-slate-500 dark:text-slate-400'}`}>
-                      {formatCurrency(spent)} spent
+                    <p
+                      className={`mt-1.5 text-xs ${
+                        isOver
+                          ? "font-semibold text-rose-500 dark:text-pink-400"
+                          : "text-slate-500 dark:text-slate-400"
+                      }`}
+                    >
+                      {formatCurrency(spent)} spent this month
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
-                    <input
-                      type="number"
-                      placeholder="Set limit"
-                      className="w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-600 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-indigo-400 dark:focus:border-indigo-500 text-right shadow-inner dark:text-slate-200 transition-colors"
-                      value={localBudgets[category] ?? ""}
-                      onChange={(e) => handleLimitChange(category, e.target.value)}
-                    />
-                  </div>
+
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Set limit"
+                    aria-label={`${category} monthly budget limit`}
+                    className="glass-input w-32 text-right font-semibold"
+                    value={localBudgets[category] ?? ""}
+                    onChange={(e) => handleLimitChange(category, e.target.value)}
+                  />
                 </div>
-                
-                {/* Progress bar */}
-                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2 mt-2">
+
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10">
                   <Motion.div
-                    className={`h-2 rounded-full ${isOver ? 'bg-red-500' : 'bg-indigo-500'} transition-all duration-500`}
+                    className={`h-full rounded-full ${
+                      isOver
+                        ? "bg-gradient-to-r from-rose-500 to-pink-500"
+                        : "bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-400"
+                    }`}
                     initial={false}
                     animate={{ width: `${progress}%` }}
-                    transition={{ duration: reduceMotion ? 0 : 0.5 }}
+                    transition={{ duration: reduceMotion ? 0 : 0.45 }}
                   />
                 </div>
               </div>
             );
           })}
-        </div>
-
-        <div className="mt-8 flex justify-end">
-          <button 
-            onClick={handleSave}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-2.5 rounded-full text-sm font-semibold shadow-md transition-colors"
-          >
-            Save Budgets
-          </button>
         </div>
       </div>
     </div>

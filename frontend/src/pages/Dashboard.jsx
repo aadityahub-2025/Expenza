@@ -1,102 +1,96 @@
+import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { FaChartArea, FaChartPie } from "react-icons/fa";
 import { useExpense } from "../context/ExpenseContext";
-import { useAuth } from "../context/AuthContext";
-import DashboardHeader from "../components/dashboard/DashboardHeader";
 import SummaryGrid from "../components/dashboard/SummaryGrid";
 import AnalyticsCard from "../components/dashboard/AnalyticsCard";
 import RecentTransactions from "../components/dashboard/RecentTransactions";
+import AIInsightCard from "../components/dashboard/AIInsightCard";
 import BudgetOverview from "../components/dashboard/BudgetOverview";
-import QuickActions from "../components/dashboard/QuickActions";
+import AreaChartComponent from "../components/AreaChartComponent";
 import PieChartComponent from "../components/PieChartComponent";
-import BarChartComponent from "../components/BarChartComponent";
-import LineChartComponent from "../components/LineChartComponent";
-import { getLocalDateString, getLocalMonthString } from "../utils/date";
-import { formatCurrency } from "../utils/formatCurrency";
+import { getLocalMonthString } from "../utils/date";
 
 export default function Dashboard() {
   const { openAddExpense, editExpense } = useOutletContext();
-  const { user } = useAuth();
   const {
     expenses,
     budgets,
     isLoading,
     deleteExpense,
     totalIncome,
-    totalExpense,
     monthlyExpense,
     savings,
   } = useExpense();
 
-  const today = getLocalDateString();
+  const [chartMonths, setChartMonths] = useState(6);
+
   const currentMonth = getLocalMonthString();
-  const todaysExpense = expenses
-    .filter((expense) => expense.date === today)
+  const prevDate = new Date();
+  prevDate.setDate(1);
+  prevDate.setMonth(prevDate.getMonth() - 1);
+  const prevMonth = getLocalMonthString(prevDate);
+
+  const prevMonthExpense = expenses
+    .filter((expense) => expense.date.startsWith(prevMonth))
     .reduce((sum, expense) => sum + Number(expense.amount), 0);
 
-  const categoryTotals = expenses
-    .filter((expense) => expense.date.startsWith(currentMonth))
-    .reduce((totals, expense) => {
-      totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
-      return totals;
-    }, {});
-  const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
-  const budgetCategories = Object.entries(budgets).filter(([, limit]) => Number(limit) > 0);
-  const budgetRemaining = budgetCategories.length
-    ? budgetCategories.reduce(
-        (sum, [category, limit]) => sum - (categoryTotals[category] || 0) + Number(limit),
-        0
-      )
-    : null;
+  const currentMonthExpenses = expenses.filter((expense) =>
+    expense.date.startsWith(currentMonth)
+  );
 
-  const insightText = monthlyExpense === 0
-    ? "Add your first expense this month to see a personalized spending summary."
-    : `${topCategory ? `${topCategory[0]} is your highest-spending category at ${formatCurrency(topCategory[1])}.` : ""} ${
-        todaysExpense > 0 ? `${formatCurrency(todaysExpense)} was spent today.` : "No expenses were recorded today."
-      }`;
+  const categoryTotals = currentMonthExpenses.reduce((totals, expense) => {
+    totals[expense.category] = (totals[expense.category] || 0) + Number(expense.amount);
+    return totals;
+  }, {});
+  const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0];
 
   return (
-    <div className="space-y-6">
-      <DashboardHeader userName={user?.name} onAddExpense={openAddExpense} />
-
+    <div className="space-y-5">
+      {/* Row 1: 4 Glowing KPI Cards */}
       <SummaryGrid
         savings={savings}
         totalIncome={totalIncome}
-        totalExpense={totalExpense}
         monthlyExpense={monthlyExpense}
-        budgetRemaining={budgetRemaining}
+        prevMonthExpense={prevMonthExpense}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+      {/* Row 2: Smooth Income vs Expenses Curve + Category Donut */}
+      <div className="grid gap-5 xl:grid-cols-[1.45fr_1fr]">
         <AnalyticsCard
-          title="Income vs expense"
-          subtitle="Current-month comparison"
+          title="Income vs Expenses"
+          icon={<FaChartArea />}
+          action={
+            <select
+              aria-label="Chart timeframe"
+              value={chartMonths}
+              onChange={(e) => setChartMonths(Number(e.target.value))}
+              className="rounded-xl border border-slate-200/80 bg-white/80 px-3 py-1.5 text-xs font-medium text-slate-700 outline-none dark:border-white/15 dark:bg-white/[0.07] dark:text-slate-200"
+            >
+              <option value={6} className="dark:bg-[#141634]">
+                Last 6 Months
+              </option>
+              <option value={12} className="dark:bg-[#141634]">
+                Last 12 Months
+              </option>
+              <option value={3} className="dark:bg-[#141634]">
+                Last 3 Months
+              </option>
+            </select>
+          }
         >
-          <BarChartComponent mode="incomeExpense" />
+          <AreaChartComponent monthsCount={chartMonths} />
         </AnalyticsCard>
-        <AnalyticsCard
-          title="Expenses by category"
-          subtitle="All recorded transactions"
-        >
-          <PieChartComponent />
+
+        <AnalyticsCard title="Spending by Category" icon={<FaChartPie />}>
+          <PieChartComponent
+            items={currentMonthExpenses.length > 0 ? currentMonthExpenses : expenses}
+          />
         </AnalyticsCard>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-        <AnalyticsCard
-          title="Monthly spending trend"
-          subtitle="Last six months"
-        >
-          <LineChartComponent />
-        </AnalyticsCard>
-        <AnalyticsCard
-          title="Weekly spending"
-          subtitle="Last seven days"
-        >
-          <BarChartComponent mode="weekly" />
-        </AnalyticsCard>
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+      {/* Row 3: Recent Transactions + AI Insight + This Month's Budget */}
+      <div className="grid gap-5 lg:grid-cols-3">
         <RecentTransactions
           expenses={expenses}
           isLoading={isLoading}
@@ -104,16 +98,17 @@ export default function Dashboard() {
           onAddExpense={openAddExpense}
           onDelete={deleteExpense}
         />
-        <div className="space-y-6">
-          <BudgetOverview budgets={budgets} expenses={expenses} />
-          <QuickActions onAddExpense={openAddExpense} />
-        </div>
-      </div>
 
-      <section className="rounded-3xl bg-gradient-to-r from-brand-indigo to-brand-purple p-6 text-white shadow-xl shadow-indigo-200/40 dark:shadow-none">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-indigo-100">Financial insight</p>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-white/90">{insightText}</p>
-      </section>
+        <AIInsightCard
+          monthlyExpense={monthlyExpense}
+          prevMonthExpense={prevMonthExpense}
+          totalIncome={totalIncome}
+          savings={savings}
+          topCategory={topCategory}
+        />
+
+        <BudgetOverview budgets={budgets} expenses={expenses} />
+      </div>
     </div>
   );
 }

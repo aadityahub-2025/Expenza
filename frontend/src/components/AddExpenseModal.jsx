@@ -18,17 +18,21 @@ export default function AddExpenseModal({ open, onClose, expense }) {
 
   useEffect(() => {
     if (!open) return;
-    setForm(expense ? {
-      title: expense.title,
-      category: expense.category,
-      amount: String(expense.amount),
-      date: expense.date,
-    } : {
-      title: "",
-      category: "",
-      amount: "",
-      date: getLocalDateString(),
-    });
+    setForm(
+      expense
+        ? {
+            title: expense.title,
+            category: expense.category,
+            amount: String(expense.amount),
+            date: expense.date,
+          }
+        : {
+            title: "",
+            category: "",
+            amount: "",
+            date: getLocalDateString(),
+          }
+    );
   }, [expense, open]);
 
   if (!open) return null;
@@ -70,6 +74,7 @@ export default function AddExpenseModal({ open, onClose, expense }) {
         : await addExpense(form);
       if (!succeeded) return;
 
+      toast.success(expense ? "Expense updated!" : "Expense added!");
       setForm({
         title: "",
         category: "",
@@ -85,79 +90,106 @@ export default function AddExpenseModal({ open, onClose, expense }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
-
-      <div role="dialog" aria-modal="true" aria-labelledby="expense-modal-title" className="w-full max-w-[500px] rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-brand-card">
-
-        <div className="flex justify-between items-center mb-6">
-          <h2 id="expense-modal-title" className="text-2xl font-bold text-slate-800 dark:text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-modal-title"
+        className="glass-panel w-full max-w-[480px] rounded-3xl p-6"
+      >
+        <div className="mb-6 flex items-center justify-between">
+          <h2 id="expense-modal-title" className="text-xl font-bold text-slate-900 dark:text-white">
             {expense ? "Edit Expense" : "Add Expense"}
           </h2>
 
-          <button type="button" aria-label="Close expense dialog">
-          <FaTimes
-            className="cursor-pointer text-slate-500 dark:text-slate-300"
+          <button
+            type="button"
             onClick={onClose}
-          />
+            aria-label="Close expense dialog"
+            className="rounded-xl p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+          >
+            <FaTimes />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Expense Title
+            </label>
+            <input
+              type="text"
+              name="title"
+              placeholder="e.g. Zomato Order"
+              value={form.title}
+              onChange={handleChange}
+              className="glass-input"
+              required
+            />
+          </div>
 
-          <input
-            type="text"
-            name="title"
-            placeholder="Expense Title"
-            value={form.title}
-            onChange={handleChange}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            required
-          />
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Category
+            </label>
+            <select
+              name="category"
+              value={form.category}
+              onChange={handleChange}
+              className="glass-input dark:bg-[#191c3d]"
+              required
+            >
+              <option value="" className="dark:bg-[#141634]">
+                Select Category
+              </option>
+              {CATEGORY_NAMES.map((category) => (
+                <option key={category} value={category} className="dark:bg-[#141634]">
+                  {category}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <select
-            name="category"
-            value={form.category}
-            onChange={handleChange}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            required
-          >
-            <option value="">Select Category</option>
-            {CATEGORY_NAMES.map((category) => (
-              <option key={category}>{category}</option>
-            ))}
-          </select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                Amount
+              </label>
+              <input
+                type="number"
+                name="amount"
+                placeholder="0"
+                value={form.amount}
+                onChange={handleChange}
+                className="glass-input"
+                required
+              />
+            </div>
 
-          <input
-            type="number"
-            name="amount"
-            placeholder="Amount"
-            value={form.amount}
-            onChange={handleChange}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            required
-          />
-
-          <input
-            type="date"
-            name="date"
-            value={form.date}
-            onChange={handleChange}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800 outline-none focus:border-brand-indigo focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            required
-          />
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">
+                Date
+              </label>
+              <input
+                type="date"
+                name="date"
+                value={form.date}
+                onChange={handleChange}
+                className="glass-input"
+                required
+              />
+            </div>
+          </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-brand-indigo py-3 font-bold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="glass-btn-primary mt-2 w-full py-3"
           >
             {isSubmitting ? "Saving..." : expense ? "Save Changes" : "Add Expense"}
           </button>
-
         </form>
-
       </div>
-
     </div>
   );
 }

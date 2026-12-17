@@ -19,13 +19,13 @@ const icons = {
   FaEllipsisH,
 };
 
-export default function CategoryIcon({ category, className = "text-lg" }) {
+export default function CategoryIcon({ category, className = "text-base" }) {
   const meta = getCategoryMeta(category);
   const Icon = icons[meta.icon];
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-lg p-2 ${className}`}
-      style={{ color: meta.color, backgroundColor: `${meta.color}18` }}
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-white/10 p-2.5 ${className}`}
+      style={{ color: meta.color, backgroundColor: `${meta.color}22` }}
       aria-hidden="true"
     >
       <Icon />

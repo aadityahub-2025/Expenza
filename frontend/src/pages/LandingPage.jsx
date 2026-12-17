@@ -13,7 +13,7 @@ export default function LandingPage() {
   const { token } = useAuth();
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-white text-slate-900">
+    <main className="min-h-screen overflow-x-hidden bg-[#070a19] text-slate-100">
       <LandingNavbar isAuthenticated={Boolean(token)} />
       <HeroSection isAuthenticated={Boolean(token)} />
       <ValueSection />

@@ -1,16 +1,16 @@
 import { motion as Motion, useReducedMotion } from "framer-motion";
-import { FaArrowDown, FaArrowUp, FaEllipsisH } from "react-icons/fa";
+import { FaArrowDown, FaArrowUp, FaMagic, FaWallet } from "react-icons/fa";
 
 const summaryCards = [
-  { label: "Monthly income", value: "₹85,000", trend: "+8.2%", positive: true },
-  { label: "Monthly expenses", value: "₹42,750", trend: "-3.4%", positive: true },
-  { label: "Savings", value: "₹42,250", trend: "+12.6%", positive: true },
+  { label: "Total Balance", value: "₹1,24,500", trend: "+8.4%", color: "text-emerald-400", featured: true },
+  { label: "Total Expenses", value: "₹32,850", trend: "-4.2%", color: "text-pink-400" },
+  { label: "Total Income", value: "₹75,000", trend: "+5.2%", color: "text-emerald-400" },
 ];
 
 const transactions = [
-  { name: "Monthly groceries", category: "Food", amount: "-₹3,420" },
-  { name: "Electricity bill", category: "Bills", amount: "-₹2,180" },
-  { name: "Salary credit", category: "Income", amount: "+₹85,000", income: true },
+  { name: "Netflix Subscription", category: "Entertainment", amount: "-₹649" },
+  { name: "Zomato Order", category: "Food", amount: "-₹420" },
+  { name: "Monthly Salary", category: "Income", amount: "+₹75,000", income: true },
 ];
 
 export default function DashboardPreview({ compact = false }) {
@@ -18,31 +18,42 @@ export default function DashboardPreview({ compact = false }) {
 
   return (
     <Motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: reduceMotion ? 0 : 0.65 }}
-      className={`relative overflow-hidden rounded-[2rem] border border-white/60 bg-white/90 shadow-[0_30px_80px_rgba(53,33,168,0.18)] backdrop-blur-xl ${
+      transition={{ duration: reduceMotion ? 0 : 0.6 }}
+      className={`relative overflow-hidden rounded-[2rem] border border-white/15 bg-[#121434]/75 shadow-[0_30px_90px_rgba(76,29,149,0.4)] backdrop-blur-2xl ${
         compact ? "p-3 sm:p-5" : "p-4 sm:p-6"
       }`}
     >
-      <div className="mb-5 flex items-center justify-between">
+      <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-violet-500/25 blur-3xl" />
+
+      <div className="relative mb-5 flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-indigo">Demo preview</p>
-          <h3 className="mt-1 text-lg font-bold text-slate-900">Financial overview</h3>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-300">
+            Glassmorphism Preview
+          </p>
+          <h3 className="mt-1 text-lg font-bold text-white">Expenza Overview</h3>
         </div>
-        <span aria-hidden="true" className="rounded-xl bg-slate-100 p-3 text-slate-500">
-          <FaEllipsisH />
+        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-violet-300">
+          <FaWallet />
         </span>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
         {summaryCards.map((card) => (
-          <div key={card.label} className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-            <p className="text-xs text-slate-500">{card.label}</p>
-            <p className="mt-2 text-xl font-bold text-slate-900">{card.value}</p>
-            <p className={`mt-2 inline-flex items-center gap-1 text-xs font-semibold ${card.positive ? "text-emerald-600" : "text-rose-500"}`}>
-              {card.positive ? <FaArrowUp /> : <FaArrowDown />}
+          <div
+            key={card.label}
+            className={`rounded-2xl border p-4 backdrop-blur-xl ${
+              card.featured
+                ? "border-violet-400/40 bg-gradient-to-br from-violet-500/25 to-indigo-500/15 shadow-[0_0_24px_rgba(139,92,246,0.28)]"
+                : "border-white/10 bg-white/[0.05]"
+            }`}
+          >
+            <p className="text-xs text-slate-300">{card.label}</p>
+            <p className="mt-1.5 text-lg font-bold text-white">{card.value}</p>
+            <p className={`mt-1.5 inline-flex items-center gap-1 text-xs font-semibold ${card.color}`}>
+              {card.label === "Total Expenses" ? <FaArrowDown className="text-[10px]" /> : <FaArrowUp className="text-[10px]" />}
               {card.trend}
             </p>
           </div>
@@ -50,66 +61,82 @@ export default function DashboardPreview({ compact = false }) {
       </div>
 
       <div className={`mt-4 grid gap-4 ${compact ? "" : "lg:grid-cols-[1.35fr_0.65fr]"}`}>
-        <div className="rounded-2xl border border-slate-100 bg-white p-4">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-slate-800">Cash flow</p>
+              <p className="text-sm font-semibold text-white">Income vs Expenses</p>
               <p className="text-xs text-slate-400">Last 6 months</p>
             </div>
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-600">+19%</span>
+            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
+              +18.9%
+            </span>
           </div>
-          <svg viewBox="0 0 480 170" role="img" aria-label="Illustrative income and expense chart" className="mt-4 w-full">
+          <svg viewBox="0 0 480 160" role="img" aria-label="Illustrative income and expense chart" className="mt-3 w-full">
             <defs>
-              <linearGradient id="previewArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#5B45E8" stopOpacity=".28" />
-                <stop offset="100%" stopColor="#5B45E8" stopOpacity="0" />
+              <linearGradient id="previewIncomeArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#10b981" stopOpacity=".35" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+              </linearGradient>
+              <linearGradient id="previewExpenseArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#8b5cf6" stopOpacity=".38" />
+                <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0" />
               </linearGradient>
             </defs>
-            <path d="M0 145 C55 130 78 138 118 104 S190 120 235 82 S310 96 350 50 S420 65 480 22 L480 170 L0 170 Z" fill="url(#previewArea)" />
+            <path d="M0 120 C70 95 120 110 180 78 S300 88 360 48 S430 56 480 24 L480 160 L0 160 Z" fill="url(#previewIncomeArea)" />
             <Motion.path
-              d="M0 145 C55 130 78 138 118 104 S190 120 235 82 S310 96 350 50 S420 65 480 22"
+              d="M0 120 C70 95 120 110 180 78 S300 88 360 48 S430 56 480 24"
               fill="none"
-              stroke="#5B45E8"
-              strokeWidth="5"
+              stroke="#34d399"
+              strokeWidth="4"
               strokeLinecap="round"
               initial={reduceMotion ? false : { pathLength: 0 }}
               whileInView={{ pathLength: 1 }}
               viewport={{ once: true }}
-              transition={{ duration: reduceMotion ? 0 : 1.1 }}
+              transition={{ duration: reduceMotion ? 0 : 1 }}
             />
-            <path d="M0 155 C70 148 105 152 150 138 S215 148 265 125 S345 132 390 105 S450 112 480 92" fill="none" stroke="#16C784" strokeWidth="3" strokeDasharray="7 8" />
+            <path d="M0 142 C80 135 130 140 200 120 S320 125 380 100 S440 106 480 86 L480 160 L0 160 Z" fill="url(#previewExpenseArea)" />
+            <path d="M0 142 C80 135 130 140 200 120 S320 125 380 100 S440 106 480 86" fill="none" stroke="#a78bfa" strokeWidth="3.5" strokeLinecap="round" />
           </svg>
         </div>
 
         {!compact && (
-          <div className="rounded-2xl border border-slate-100 bg-white p-4">
-            <p className="text-sm font-semibold text-slate-800">Budget progress</p>
-            <div className="mt-5 flex items-center justify-center">
-              <div className="relative flex h-28 w-28 items-center justify-center rounded-full bg-[conic-gradient(#5B45E8_0_68%,#e2e8f0_68%_100%)]">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white text-center">
-                  <span className="text-lg font-bold text-slate-900">68%</span>
-                </div>
+          <div className="flex flex-col justify-between rounded-2xl border border-violet-400/30 bg-gradient-to-br from-violet-600/25 to-fuchsia-600/15 p-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-violet-200">
+              <FaMagic />
+              <span>AI Insight</span>
+            </div>
+            <p className="mt-2 text-sm font-bold text-white">
+              You&apos;re saving 36% more than last month!
+            </p>
+            <div className="mt-4">
+              <div className="flex justify-between text-[11px] text-slate-300">
+                <span>Monthly Budget</span>
+                <span>70%</span>
+              </div>
+              <div className="mt-1.5 h-2 rounded-full bg-white/10">
+                <div className="h-full w-[70%] rounded-full bg-gradient-to-r from-indigo-400 to-violet-400" />
               </div>
             </div>
-            <p className="mt-4 text-center text-xs text-slate-500">₹42,750 of ₹63,000 used</p>
           </div>
         )}
       </div>
 
       {!compact && (
-        <div className="mt-4 rounded-2xl border border-slate-100 bg-white p-4">
+        <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-sm font-semibold text-slate-800">Recent transactions</p>
-            <span className="text-xs font-semibold text-brand-indigo">View all</span>
+            <p className="text-sm font-semibold text-white">Recent transactions</p>
+            <span className="text-xs font-semibold text-violet-300">View all</span>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {transactions.map((transaction) => (
-              <div key={transaction.name} className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 first:border-0 first:pt-0">
+              <div key={transaction.name} className="flex items-center justify-between gap-3 border-t border-white/10 pt-2.5 first:border-0 first:pt-0">
                 <div>
-                  <p className="text-sm font-medium text-slate-800">{transaction.name}</p>
+                  <p className="text-sm font-medium text-white">{transaction.name}</p>
                   <p className="text-xs text-slate-400">{transaction.category}</p>
                 </div>
-                <p className={`text-sm font-semibold ${transaction.income ? "text-emerald-600" : "text-slate-700"}`}>{transaction.amount}</p>
+                <p className={`text-sm font-semibold ${transaction.income ? "text-emerald-400" : "text-pink-400"}`}>
+                  {transaction.amount}
+                </p>
               </div>
             ))}
           </div>

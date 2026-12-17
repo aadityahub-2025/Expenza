@@ -10,16 +10,19 @@ const values = [
 
 export default function ValueSection() {
   return (
-    <section aria-label="Expenza benefits" className="border-y border-slate-100 bg-white py-8">
+    <section
+      aria-label="Expenza benefits"
+      className="border-y border-white/10 bg-[#0b0e24]/80 py-8 backdrop-blur-xl"
+    >
       <div className="mx-auto grid max-w-7xl gap-5 px-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         {values.map(({ icon: ValueIcon, title, text }) => (
           <div key={title} className="flex items-start gap-4 rounded-2xl p-3">
-            <span className="rounded-xl bg-indigo-50 p-3 text-brand-indigo">
+            <span className="rounded-xl border border-violet-400/25 bg-violet-500/15 p-3 text-violet-300">
               {createElement(ValueIcon)}
             </span>
             <div>
-              <h2 className="font-semibold text-slate-900">{title}</h2>
-              <p className="mt-1 text-sm text-slate-500">{text}</p>
+              <h2 className="font-semibold text-white">{title}</h2>
+              <p className="mt-1 text-sm text-slate-400">{text}</p>
             </div>
           </div>
         ))}

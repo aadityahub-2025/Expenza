@@ -21,7 +21,6 @@ export default function ChatBot() {
     },
   ]);
 
-  // Auto-scroll to latest message
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -30,7 +29,6 @@ export default function ChatBot() {
     scrollToBottom();
   }, [messages]);
 
-  // Send message to backend API
   const sendMessage = async () => {
     if (!message.trim() || !token) return;
 
@@ -39,7 +37,6 @@ export default function ChatBot() {
       text: message,
     };
 
-    // Add user message immediately
     setMessages((prev) => [...prev, userMessage]);
     setMessage("");
     setLoading(true);
@@ -56,25 +53,22 @@ export default function ChatBot() {
 
       if (response.ok) {
         const data = await response.json();
-        const aiReply = {
-          sender: "AI",
-          text: data.response,
-        };
-        setMessages((prev) => [...prev, aiReply]);
+        setMessages((prev) => [...prev, { sender: "AI", text: data.response }]);
       } else {
-        const aiError = {
-          sender: "AI",
-          text: "Sorry, I had trouble processing that. Please try again!",
-        };
-        setMessages((prev) => [...prev, aiError]);
+        setMessages((prev) => [
+          ...prev,
+          { sender: "AI", text: "Sorry, I had trouble processing that. Please try again!" },
+        ]);
       }
     } catch (error) {
       console.error("Chat error:", error);
-      const aiError = {
-        sender: "AI",
-        text: "⚠️ Connection error. Please check your backend URL in the app configuration.",
-      };
-      setMessages((prev) => [...prev, aiError]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          sender: "AI",
+          text: "⚠️ Connection error. Please check your backend URL in the app configuration.",
+        },
+      ]);
     } finally {
       setLoading(false);
     }
@@ -82,100 +76,111 @@ export default function ChatBot() {
 
   return (
     <>
-      {/* Floating Chat Button */}
       <Motion.button
-        whileHover={reduceMotion ? undefined : { scale: 1.1 }}
-        whileTap={reduceMotion ? undefined : { scale: 0.9 }}
-        onClick={() => setOpen(true)}
-        className="fixed bottom-24 right-4 sm:right-8 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-purple-600 text-white shadow-2xl flex items-center justify-center text-2xl z-50"
+        type="button"
+        aria-label="Toggle AI assistant"
+        whileHover={reduceMotion ? undefined : { scale: 1.08 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+        onClick={() => setOpen((prev) => !prev)}
+        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full border border-violet-300/50 bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-600 p-0.5 text-white shadow-[0_12px_32px_rgba(139,92,246,0.5)] sm:bottom-8 sm:right-8 sm:h-15 sm:w-15"
       >
         <Illustration
           name="chatbot-avatar"
           alt="Expenza AI assistant"
           loading="eager"
-          className="w-full h-full rounded-full"
+          className="h-full w-full rounded-full"
         />
       </Motion.button>
 
       <AnimatePresence>
         {open && (
           <Motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 60 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: 60 }}
-            className="fixed bottom-24 right-4 sm:right-28 w-[calc(100vw-2rem)] sm:w-96 bg-white dark:bg-[#151f38] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden"
+            initial={reduceMotion ? false : { opacity: 0, y: 36, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 36, scale: 0.96 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            className="glass-panel fixed bottom-40 right-4 z-50 w-[calc(100vw-2rem)] overflow-hidden rounded-3xl sm:bottom-28 sm:right-8 sm:w-96"
           >
-            {/* Header */}
-            <div className="bg-indigo-600 p-4 flex justify-between items-center">
+            <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 p-4 text-white">
               <div className="flex items-center gap-3">
                 <Illustration
                   name="chatbot-avatar"
                   alt=""
                   loading="eager"
-                  className="w-10 h-10 rounded-full"
+                  className="h-9 w-9 rounded-full ring-2 ring-white/30"
                 />
-                <h2 className="font-bold text-lg">AI Assistant</h2>
+                <div>
+                  <h2 className="text-sm font-bold">Expenza AI Assistant</h2>
+                  <p className="text-[11px] text-indigo-100">Powered by your live data</p>
+                </div>
               </div>
 
-              <FaTimes
-                className="cursor-pointer"
+              <button
+                type="button"
+                aria-label="Close AI assistant"
                 onClick={() => setOpen(false)}
-              />
+                className="rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white"
+              >
+                <FaTimes />
+              </button>
             </div>
 
-            {/* Messages */}
-            <div className="h-80 overflow-y-auto p-4 space-y-4">
+            <div className="h-80 space-y-3 overflow-y-auto p-4">
               {messages.map((msg, index) => (
                 <div
                   key={index}
-                  className={`p-3 rounded-xl ${
+                  className={`rounded-2xl p-3 text-sm ${
                     msg.sender === "AI"
-                      ? "bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-100"
-                      : "bg-indigo-600 text-white"
+                      ? "border border-slate-200/70 bg-slate-100/80 text-slate-700 dark:border-white/10 dark:bg-white/[0.07] dark:text-slate-100"
+                      : "ml-6 bg-gradient-to-r from-indigo-500 to-violet-600 text-white shadow-md"
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold opacity-80">
                     {msg.sender === "AI" && (
                       <Illustration
                         name="chatbot-avatar"
                         alt=""
                         loading="lazy"
-                        className="w-7 h-7 rounded-full"
+                        className="h-5 w-5 rounded-full"
                       />
                     )}
-                    <strong>{msg.sender}</strong>
+                    <span>{msg.sender}</span>
                   </div>
-                  <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                  <p className="mt-1 whitespace-pre-wrap leading-relaxed">{msg.text}</p>
                 </div>
               ))}
               {loading && (
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center gap-2" aria-label="AI is typing">
-                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" />
-                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:150ms]" />
-                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce [animation-delay:300ms]" />
+                <div
+                  className="flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-slate-100/80 p-3 dark:border-white/10 dark:bg-white/[0.07]"
+                  aria-label="AI is typing"
+                >
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-violet-400" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-violet-400 [animation-delay:150ms]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-violet-400 [animation-delay:300ms]" />
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input */}
-            <div className="flex border-t border-slate-200 dark:border-slate-700">
+            <div className="flex border-t border-slate-200/70 bg-white/60 dark:border-white/10 dark:bg-white/[0.03]">
               <input
                 type="text"
                 placeholder="Ask about expenses, budget, savings..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 disabled={loading}
-                className="flex-1 bg-transparent p-4 outline-none text-slate-800 dark:text-white placeholder-slate-500 disabled:opacity-50"
+                className="flex-1 bg-transparent px-4 py-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 disabled:opacity-50 dark:text-white"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !loading) sendMessage();
                 }}
               />
 
               <button
+                type="button"
+                aria-label="Send message"
                 onClick={sendMessage}
                 disabled={loading || !message.trim()}
-                className="px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                className="bg-gradient-to-r from-indigo-500 to-violet-600 px-5 text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FaPaperPlane className={loading ? "animate-pulse" : ""} />
               </button>

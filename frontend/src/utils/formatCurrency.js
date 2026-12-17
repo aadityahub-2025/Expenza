@@ -12,4 +12,12 @@ export const formatCurrency = (value) =>
     maximumFractionDigits: 0,
   }).format(Number.isFinite(Number(value)) ? Number(value) : 0);
 
+export const formatCompactCurrency = (value) => {
+  const numeric = Number.isFinite(Number(value)) ? Number(value) : 0;
+  if (Math.abs(numeric) >= 1000) {
+    return `${formatCurrency(Math.round(numeric / 1000))}K`;
+  }
+  return formatCurrency(numeric);
+};
+
 export default formatCurrency;

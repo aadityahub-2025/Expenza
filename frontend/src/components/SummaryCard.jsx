@@ -1,47 +1,79 @@
 import CountUp from "react-countup";
-import { useReducedMotion } from "framer-motion";
+import { motion as Motion, useReducedMotion } from "framer-motion";
 
 export default function SummaryCard({
   title,
   value,
-  valueColor = "text-slate-800 dark:text-slate-100",
+  valueColor = "text-slate-900 dark:text-white",
   numericValue,
   formatValue,
   icon,
-  iconClassName = "bg-indigo-50 text-brand-indigo",
-  description,
+  iconClassName = "bg-violet-500/20 text-violet-300",
+  featured = false,
   trend,
+  subtitle,
+  delay = 0,
 }) {
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_12px_40px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-indigo-100 hover:shadow-xl dark:border-slate-800 dark:bg-brand-card">
-      
-      {/* Decorative Bubble Background */}
-      <div className="absolute -right-6 -top-6 w-24 h-24 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-500/10 dark:to-purple-500/10 rounded-full blur-xl group-hover:scale-150 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-500/20 transition-all duration-500"></div>
+    <Motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : delay }}
+      className={`glass-card glass-card-hover group p-5 ${
+        featured ? "glow-card-violet" : ""
+      }`}
+    >
+      {/* Subtle top-right glow orb */}
+      <div
+        className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full blur-2xl transition-opacity duration-300 ${
+          featured
+            ? "bg-violet-500/35 opacity-90"
+            : "bg-indigo-500/15 opacity-60 group-hover:opacity-100"
+        }`}
+      />
 
-      <div className="relative z-10">
-        <div className="flex items-start justify-between gap-4">
-          <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">{title}</p>
-          {icon && <span className={`rounded-xl p-3 ${iconClassName}`}>{icon}</span>}
-        </div>
-        <h2 className={`mt-4 text-2xl font-bold tracking-tight ${valueColor}`}>
-          {numericValue === undefined ? value : (
-            <CountUp
-              end={numericValue}
-              duration={reduceMotion ? 0 : 0.8}
-              formattingFn={formatValue}
-            />
-          )}
-        </h2>
-        {description && <p className="mt-2 text-xs leading-5 text-slate-400 dark:text-slate-500">{description}</p>}
-        {trend && (
-          <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            {trend.icon}
-            {trend.label}
-          </div>
+      <div className="relative z-10 flex items-start gap-3.5">
+        {icon && (
+          <span
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-base shadow-inner ${iconClassName}`}
+          >
+            {icon}
+          </span>
         )}
+
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-300/80">
+            {title}
+          </p>
+
+          <h2 className={`mt-1 text-2xl font-bold tracking-tight sm:text-[1.65rem] ${valueColor}`}>
+            {numericValue === undefined ? (
+              value
+            ) : (
+              <CountUp
+                end={numericValue}
+                duration={reduceMotion ? 0 : 0.75}
+                formattingFn={formatValue}
+              />
+            )}
+          </h2>
+
+          {trend && (
+            <p className={`mt-1.5 flex items-center gap-1 text-xs font-medium ${trend.colorClass}`}>
+              {trend.icon}
+              <span>{trend.label}</span>
+            </p>
+          )}
+
+          {subtitle && (
+            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-400/80">
+              {subtitle}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </Motion.div>
   );
 }

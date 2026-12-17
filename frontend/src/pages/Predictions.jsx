@@ -55,62 +55,103 @@ const Predictions = () => {
     .slice(0, 4);
 
   return (
-    <div className="p-4 sm:p-8 text-slate-900 dark:text-white bg-white dark:bg-[#0b1220] border border-slate-100 dark:border-slate-800 rounded-2xl min-h-[80vh]">
-      <Illustration
-        name="prediction-banner"
-        alt="Holographic financial forecast over a glowing grid"
-        loading="eager"
-        className="w-full rounded-2xl mb-6 max-h-72"
-      />
-      <h1 className="text-4xl font-bold mb-6">AI Expense Prediction</h1>
+    <div className="space-y-6">
+      <div className="glass-card relative overflow-hidden p-5 sm:p-6">
+        <div className="relative overflow-hidden rounded-2xl">
+          <Illustration
+            name="prediction-banner"
+            alt="Holographic financial forecast over a glowing grid"
+            loading="eager"
+            className="max-h-64 w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#090d20]/90 via-[#090d20]/35 to-transparent" />
+          <div className="absolute bottom-4 left-5 right-5">
+            <span className="rounded-full border border-violet-300/40 bg-violet-500/30 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+              3-Month Rolling Forecast
+            </span>
+            <h1 className="mt-2 text-2xl font-bold text-white sm:text-3xl">
+              AI Expense Prediction
+            </h1>
+          </div>
+        </div>
+      </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-slate-50 dark:bg-[#1b2238] p-6 rounded-2xl shadow-lg">
-          <div className="flex items-center gap-3 mb-4">
-            <FaRobot className="text-4xl text-cyan-400" />
-            <h2 className="text-2xl font-semibold">Next Month Prediction</h2>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div className="glass-card glow-card-violet p-6">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500/20 text-xl text-violet-600 dark:text-violet-300">
+              <FaRobot />
+            </span>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              Next Month Prediction
+            </h2>
           </div>
 
           {prediction.enoughData ? (
             <>
-              <p className="text-gray-400 mb-4">
-                Based on the average of your last three months, we predict next month&apos;s expenses.
+              <p className="mb-5 text-sm text-slate-500 dark:text-slate-300">
+                Based on the average of your latest three months of expenses.
               </p>
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
-                  <p className="text-sm text-gray-400">Predicted Total Expense</p>
-                  <h1 className="text-5xl font-bold text-cyan-400">
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Predicted Total Expense
+                  </p>
+                  <p className="mt-1 text-4xl font-bold text-violet-600 dark:text-violet-300">
                     {formatCurrency(prediction.predicted)}
-                  </h1>
+                  </p>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-400">Predicted Savings</p>
-                  <p className="text-2xl font-bold text-green-400">
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Predicted Savings
+                  </p>
+                  <p className="mt-1 text-2xl font-bold text-emerald-500">
                     {formatCurrency(prediction.savings)}
                   </p>
                 </div>
               </div>
             </>
           ) : (
-            <p className="text-gray-300">Not enough data. Add expenses in at least three months to generate a forecast.</p>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Not enough data. Add expenses in at least three months to generate a forecast.
+            </p>
           )}
         </div>
 
-        <div className="bg-slate-50 dark:bg-[#1b2238] p-6 rounded-2xl shadow-lg">
-          <div className="flex items-center gap-3 mb-4">
-            <FaChartLine className="text-4xl text-pink-400" />
-            <h2 className="text-2xl font-semibold">Spending Analysis</h2>
+        <div className="glass-card p-6">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-pink-500/20 text-xl text-rose-500 dark:text-pink-300">
+              <FaChartLine />
+            </span>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+              Spending Analysis
+            </h2>
           </div>
 
-          <ul className="space-y-3 text-sm text-gray-300">
-            <li>Current month spending: {formatCurrency(monthlyExpense)}</li>
-            <li>Trend: {prediction.trend}</li>
+          <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
+            <li className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
+              <span>Current month spending</span>
+              <span className="font-bold text-slate-900 dark:text-white">
+                {formatCurrency(monthlyExpense)}
+              </span>
+            </li>
+            <li className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
+              <span>Trend</span>
+              <span className="font-bold text-violet-600 dark:text-violet-300">
+                {prediction.trend}
+              </span>
+            </li>
             {prediction.enoughData && topCategories[0] ? (
-              <li>
-                Top category: {topCategories[0][0]} ({formatCurrency(topCategories[0][1])})
+              <li className="flex items-center justify-between rounded-xl border border-slate-200/60 bg-white/50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.04]">
+                <span>Top category</span>
+                <span className="font-bold text-rose-500 dark:text-pink-400">
+                  {topCategories[0][0]} ({formatCurrency(topCategories[0][1])})
+                </span>
               </li>
             ) : (
-              <li>Add more transaction history for category analysis.</li>
+              <li className="rounded-xl border border-dashed border-slate-300/70 px-4 py-3 text-xs text-slate-500 dark:border-white/15 dark:text-slate-400">
+                Add more transaction history for category-level forecasts.
+              </li>
             )}
           </ul>
         </div>
