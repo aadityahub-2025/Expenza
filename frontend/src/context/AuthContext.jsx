@@ -86,9 +86,10 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    localStorage.removeItem("token");
     setToken(null);
     setUser(null);
-    navigate("/");
+    navigate("/", { replace: true });
   };
 
   const updateProfile = async (monthly_income) => {

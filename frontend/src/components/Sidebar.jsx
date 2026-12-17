@@ -149,9 +149,12 @@ export default function Sidebar({ open, collapsed, onClose, onToggleCollapsed })
         <div className={`flex items-center gap-2 ${collapsed ? "flex-col" : ""}`}>
           <button
             type="button"
-            onClick={logout}
+            onClick={() => {
+              onClose?.();
+              logout();
+            }}
             title={collapsed ? "Logout" : undefined}
-            className={`flex flex-1 items-center rounded-xl border border-transparent py-2.5 text-sm font-medium text-[#64748B] transition hover:border-red-500/20 hover:bg-red-500/10 hover:text-[#DC2626] dark:text-[#9CA3AF] dark:hover:text-[#F87171] ${
+            className={`flex flex-1 items-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2.5 text-sm font-medium text-[#DC2626] transition hover:border-red-500/30 hover:bg-red-500/10 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#F87171] dark:hover:border-red-500/30 dark:hover:bg-red-500/10 ${
               collapsed ? "w-full justify-center px-2" : "gap-2.5 px-3.5"
             }`}
           >

@@ -3,11 +3,15 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   LuBell,
   LuCalendar,
+  LuChevronDown,
+  LuLogOut,
   LuMenu,
   LuMoon,
   LuPlus,
   LuSearch,
+  LuSettings,
   LuSun,
+  LuUser,
 } from "react-icons/lu";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -24,7 +28,7 @@ const getGreeting = () => {
 };
 
 export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { isDarkMode, toggleDarkMode } = useTheme();
   const { expenses, budgets, savings, monthlyExpense } = useExpense();
   const navigate = useNavigate();
@@ -32,9 +36,11 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
   const searchInputRef = useRef(null);
   const notifRef = useRef(null);
   const searchBoxRef = useRef(null);
+  const profileRef = useRef(null);
 
   const firstName = (user?.name || "there").trim().split(/\s+/)[0];
   const todayLabel = new Date().toLocaleDateString("en-US", {
@@ -52,6 +58,7 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
       } else if (event.key === "Escape") {
         setSearchFocused(false);
         setShowNotifications(false);
+        setShowProfileMenu(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -65,6 +72,9 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
       }
       if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
         setSearchFocused(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setShowProfileMenu(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -320,14 +330,81 @@ export default function TopNavbar({ onMenuClick, onAddExpense, onEditExpense }) 
             )}
           </button>
 
-          {/* Profile Avatar */}
-          <Link
-            to="/dashboard/profile"
-            aria-label={`${user?.name || "User"} profile`}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-xs font-bold text-[#059669] transition hover:bg-emerald-500/25 dark:text-[#34D399]"
-          >
-            {(user?.name || "U").slice(0, 1).toUpperCase()}
-          </Link>
+          {/* Profile Dropdown */}
+          <div ref={profileRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setShowProfileMenu((prev) => !prev);
+                setShowNotifications(false);
+              }}
+              aria-label="Account menu"
+              aria-expanded={showProfileMenu}
+              aria-haspopup="menu"
+              className="flex h-9 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white pl-1 pr-2 transition hover:border-emerald-500/35 dark:border-white/[0.08] dark:bg-[#151D2B] dark:hover:border-emerald-400/30"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 text-xs font-bold text-[#059669] dark:text-[#34D399]">
+                {(user?.name || "U").slice(0, 1).toUpperCase()}
+              </span>
+              <LuChevronDown
+                className={`text-xs text-[#64748B] transition-transform duration-200 dark:text-[#9CA3AF] ${
+                  showProfileMenu ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {showProfileMenu && (
+              <div
+                role="menu"
+                className="bento-card absolute right-0 top-full z-50 mt-2 w-56 p-2"
+              >
+                <div className="border-b border-[#E2E8F0] px-2.5 py-2 dark:border-white/[0.08]">
+                  <p className="truncate text-xs font-semibold text-[#0F172A] dark:text-[#F9FAFB]">
+                    {user?.name || "User"}
+                  </p>
+                  <p className="truncate text-[11px] text-[#64748B] dark:text-[#9CA3AF]">
+                    {user?.email || ""}
+                  </p>
+                </div>
+
+                <div className="my-1 space-y-0.5">
+                  <Link
+                    to="/dashboard/profile"
+                    role="menuitem"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100 dark:text-[#F9FAFB] dark:hover:bg-white/[0.06]"
+                  >
+                    <LuUser className="text-sm text-[#059669] dark:text-[#34D399]" />
+                    <span>Profile</span>
+                  </Link>
+                  <Link
+                    to="/dashboard/settings"
+                    role="menuitem"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#0F172A] transition hover:bg-slate-100 dark:text-[#F9FAFB] dark:hover:bg-white/[0.06]"
+                  >
+                    <LuSettings className="text-sm text-[#059669] dark:text-[#34D399]" />
+                    <span>Settings</span>
+                  </Link>
+                </div>
+
+                <div className="border-t border-[#E2E8F0] pt-1 dark:border-white/[0.08]">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      logout();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#DC2626] transition hover:bg-red-500/10 dark:text-[#F87171]"
+                  >
+                    <LuLogOut className="text-sm" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
