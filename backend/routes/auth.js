@@ -8,6 +8,7 @@ const config = require("../config");
 const authMiddleware = require("../middleware/authMiddleware");
 const Otp = require("../models/Otp");
 const User = require("../models/User");
+const { logSafeError, sanitizeEnvValue } = require("../utils/safeLog");
 
 const router = express.Router();
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -23,13 +24,22 @@ const escapeHtml = (value) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 
+const smtpHost = sanitizeEnvValue(process.env.SMTP_HOST) || config.smtp.host;
+const smtpPort = Number(sanitizeEnvValue(process.env.SMTP_PORT) || config.smtp.port || 587);
+const smtpUser = sanitizeEnvValue(process.env.SMTP_USER) || config.smtp.user;
+const smtpPass = sanitizeEnvValue(process.env.SMTP_PASS) || config.smtp.pass;
+const smtpFrom = sanitizeEnvValue(process.env.SMTP_FROM) || config.smtp.from || smtpUser;
+
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 587),
-  secure: Number(process.env.SMTP_PORT || 587) === 465,
+  host: smtpHost,
+  port: Number.isFinite(smtpPort) ? smtpPort : 587,
+  secure: (Number.isFinite(smtpPort) ? smtpPort : 587) === 465,
+  connectionTimeout: 8000,
+  greetingTimeout: 8000,
+  socketTimeout: 10000,
   auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
+    user: smtpUser,
+    pass: smtpPass,
   },
 });
 
@@ -43,17 +53,29 @@ router.use(
 );
 
 const sendOtpEmail = async ({ to, subject, text, html }) => {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw new Error("SMTP configuration is missing.");
+  const host = sanitizeEnvValue(process.env.SMTP_HOST) || smtpHost;
+  const user = sanitizeEnvValue(process.env.SMTP_USER) || smtpUser;
+  const pass = sanitizeEnvValue(process.env.SMTP_PASS) || smtpPass;
+  const from = sanitizeEnvValue(process.env.SMTP_FROM) || smtpFrom || user;
+
+  if (!host || !user || !pass) {
+    const err = new Error("SMTP configuration is missing.");
+    err.stage = "send_otp_smtp_config";
+    throw err;
   }
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || process.env.SMTP_USER,
-    to,
-    subject,
-    text,
-    html,
-  });
+  try {
+    await transporter.sendMail({
+      from,
+      to,
+      subject,
+      text,
+      html,
+    });
+  } catch (error) {
+    error.stage = "send_otp_smtp";
+    throw error;
+  }
 };
 
 const sendOtpToUserAndAdmin = async ({ name, email, otp, purpose }) => {
@@ -76,22 +98,28 @@ const sendOtpToUserAndAdmin = async ({ name, email, otp, purpose }) => {
     `,
   });
 
-  if (process.env.ADMIN_EMAIL) {
-    await sendOtpEmail({
-      to: process.env.ADMIN_EMAIL,
-      subject: `Expenza ${title} alert`,
-      text: `A user requested verification.\nName: ${name || "N/A"}\nEmail: ${email}\nPurpose: ${purpose}\nOTP: ${otp}\nTimestamp: ${new Date().toISOString()}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
-          <h2 style="color: #1f2937;">New OTP request</h2>
-          <p><strong>Name:</strong> ${safeName}</p>
-          <p><strong>Email:</strong> ${safeEmail}</p>
-          <p><strong>Purpose:</strong> ${escapeHtml(purpose)}</p>
-          <p><strong>OTP:</strong> <b>${otp}</b></p>
-          <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
-        </div>
-      `,
-    });
+  const adminEmail = sanitizeEnvValue(process.env.ADMIN_EMAIL) || config.adminEmail;
+  if (adminEmail) {
+    try {
+      await sendOtpEmail({
+        to: adminEmail,
+        subject: `Expenza ${title} alert`,
+        text: `A user requested verification.\nName: ${name || "N/A"}\nEmail: ${email}\nPurpose: ${purpose}\nOTP: ${otp}\nTimestamp: ${new Date().toISOString()}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
+            <h2 style="color: #1f2937;">New OTP request</h2>
+            <p><strong>Name:</strong> ${safeName}</p>
+            <p><strong>Email:</strong> ${safeEmail}</p>
+            <p><strong>Purpose:</strong> ${escapeHtml(purpose)}</p>
+            <p><strong>OTP:</strong> <b>${otp}</b></p>
+            <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+          </div>
+        `,
+      });
+    } catch (adminErr) {
+      // Do not fail user registration/login if optional admin alert fails
+      logSafeError("send_otp_admin_alert", adminErr);
+    }
   }
 };
 
@@ -131,7 +159,7 @@ const issueOtp = async ({ email, purpose, name }) => {
   try {
     await sendOtpToUserAndAdmin({ name, email, otp, purpose });
   } catch (error) {
-    await Otp.deleteOne({ email, purpose });
+    await Otp.deleteOne({ email, purpose }).catch(() => {});
     throw error;
   }
 
@@ -221,7 +249,7 @@ router.post("/send-otp", async (req, res) => {
         retryAfterSeconds: error.retryAfterSeconds,
       });
     }
-    console.error("send-otp error:", error);
+    logSafeError(error.stage || "send_otp_db", error, { purpose });
     return res.status(500).json({ message: "Failed to send OTP email." });
   }
 });
@@ -263,7 +291,7 @@ router.post("/verify-register", async (req, res) => {
     });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ message: error.message });
-    console.error("verify-register error:", error);
+    logSafeError("verify_register", error);
     return res.status(500).json({ message: "Failed to create account." });
   }
 });
@@ -295,7 +323,7 @@ router.post("/verify-login", async (req, res) => {
     });
   } catch (error) {
     if (error.status) return res.status(error.status).json({ message: error.message });
-    console.error("verify-login error:", error);
+    logSafeError("verify_login", error);
     return res.status(500).json({ message: "Failed to sign in." });
   }
 });
@@ -310,13 +338,13 @@ router.get("/me", authMiddleware, async (req, res) => {
     if (!user) return res.status(404).json({ message: "User not found." });
     return res.json(user);
   } catch (error) {
-    console.error("auth profile error:", error);
+    logSafeError("auth_me", error);
     return res.status(500).json({ message: "Failed to load profile." });
   }
 });
 
 router.put("/profile", authMiddleware, async (req, res) => {
-  const income = Number(req.body.monthly_income);
+  const income = Number((req.body || {}).monthly_income);
   if (!Number.isFinite(income) || income < 0) {
     return res.status(400).json({ message: "Monthly income must be a finite number greater than or equal to zero." });
   }
@@ -330,7 +358,7 @@ router.put("/profile", authMiddleware, async (req, res) => {
     if (!user) return res.status(404).json({ message: "User not found." });
     return res.json(user);
   } catch (error) {
-    console.error("update profile error:", error);
+    logSafeError("auth_profile_update", error);
     return res.status(500).json({ message: "Failed to update profile." });
   }
 });

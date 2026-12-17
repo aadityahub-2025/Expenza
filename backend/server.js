@@ -6,6 +6,7 @@ const authRoutes = require("./routes/auth");
 const expenseRoutes = require("./routes/expenses");
 const budgetRoutes = require("./routes/budgets");
 const chatRoutes = require("./routes/chat");
+const { logSafeError, sanitizeEnvValue } = require("./utils/safeLog");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -13,7 +14,7 @@ app.set("trust proxy", 1);
 const normalizeOrigin = (origin) =>
   String(origin || "").trim().replace(/\/+$/, "");
 
-const envOrigins = String(process.env.CLIENT_URL || "")
+const envOrigins = String(config.clientUrl || sanitizeEnvValue(process.env.CLIENT_URL) || "")
   .split(",")
   .map(normalizeOrigin)
   .filter(Boolean);
@@ -54,6 +55,7 @@ app.use("/api", async (_req, _res, next) => {
     await connectDB();
     next();
   } catch (error) {
+    error.stage = error.stage || "db_connect";
     next(error);
   }
 });
@@ -69,12 +71,15 @@ app.get("/", (req, res) => {
   res.send("Expenza API is running...");
 });
 
-// Start Server
-app.use((error, _req, res, _next) => {
+// Global Error Handler
+app.use((error, req, res, _next) => {
   if (error.message === "Origin is not allowed by CORS.") {
     return res.status(403).json({ message: error.message });
   }
-  console.error("Unhandled server error:", error);
+  logSafeError(error.stage || "unhandled_api_error", error, {
+    method: req.method,
+    path: req.originalUrl,
+  });
   return res.status(500).json({ message: "Internal server error." });
 });
 
@@ -86,7 +91,7 @@ if (!process.env.VERCEL) {
       });
     })
     .catch((error) => {
-      console.error("Failed to start server:", error.message);
+      logSafeError("startup_db_connect", error);
       throw error;
     });
 }

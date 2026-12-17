@@ -1,22 +1,108 @@
 const mongoose = require("mongoose");
+const ConnectionString = require("mongodb-connection-string-url").default;
 const config = require("./config");
+const { logSafeError, sanitizeEnvValue } = require("./utils/safeLog");
 
 let connectionPromise;
+let isConnecting = false;
+
+const extractSafeTarget = (uri) => {
+  try {
+    const parsed = new ConnectionString(uri);
+    return {
+      host: parsed.hosts.join(",") || "unknown",
+      dbName: parsed.pathname ? parsed.pathname.replace(/^\//, "") || "(default)" : "(default)",
+    };
+  } catch {
+    const match = uri.match(/@([^/?]+)(\/[^?]*)?/);
+    return {
+      host: match?.[1] || "unknown",
+      dbName: match?.[2] ? match[2].replace(/^\//, "") || "(default)" : "(default)",
+    };
+  }
+};
+
+const normalizeMongoUri = (rawUri) => {
+  const uri = sanitizeEnvValue(rawUri);
+  if (!uri) {
+    const err = new Error("MONGO_URI is required.");
+    err.stage = "db_config";
+    throw err;
+  }
+  if (!/^mongodb(\+srv)?:\/\//i.test(uri)) {
+    const err = new Error("MONGO_URI must start with mongodb:// or mongodb+srv://.");
+    err.name = "MongoParseError";
+    err.stage = "db_parse";
+    throw err;
+  }
+
+  try {
+    new ConnectionString(uri);
+    return uri;
+  } catch (parseError) {
+    // Recover from unencoded special characters (e.g. @, #, ?, /, :) in password
+    const match = uri.match(/^(mongodb(?:\+srv)?:\/\/)([^:@]+):(.+)@([^/@]+(?:\/.*)?)$/i);
+    if (match) {
+      const [, scheme, rawUser, rawPass, rest] = match;
+      if (!/<.*>/.test(rawPass)) {
+        const encodedUri = `${scheme}${encodeURIComponent(rawUser)}:${encodeURIComponent(rawPass)}@${rest}`;
+        try {
+          new ConnectionString(encodedUri);
+          return encodedUri;
+        } catch {
+          // Fall through to original MongoParseError
+        }
+      }
+    }
+    parseError.stage = "db_parse";
+    throw parseError;
+  }
+};
 
 const connectDB = () => {
   if (mongoose.connection.readyState === 1) {
     return Promise.resolve(mongoose.connection);
   }
-  if (!config.mongoUri) {
-    return Promise.reject(new Error("MONGO_URI is required."));
+
+  // Clear stale fulfilled promise if Mongoose disconnected between serverless invocations
+  if (!isConnecting && (mongoose.connection.readyState === 0 || mongoose.connection.readyState === 3)) {
+    connectionPromise = undefined;
   }
+
+  let normalizedUri;
+  let target = { host: "unknown", dbName: "unknown" };
+  try {
+    normalizedUri = normalizeMongoUri(config.mongoUri);
+    target = extractSafeTarget(normalizedUri);
+  } catch (error) {
+    logSafeError(error.stage || "db_parse", error, target);
+    return Promise.reject(error);
+  }
+
   if (!connectionPromise) {
-    connectionPromise = mongoose.connect(config.mongoUri).catch((error) => {
-      connectionPromise = undefined;
-      throw error;
-    });
+    isConnecting = true;
+    connectionPromise = mongoose
+      .connect(normalizedUri, {
+        serverSelectionTimeoutMS: 8000,
+        connectTimeoutMS: 8000,
+      })
+      .then((conn) => {
+        isConnecting = false;
+        return conn;
+      })
+      .catch((error) => {
+        isConnecting = false;
+        connectionPromise = undefined;
+        error.stage = error.stage || "db_connect";
+        logSafeError(error.stage, error, {
+          ...target,
+          readyState: mongoose.connection.readyState,
+        });
+        throw error;
+      });
   }
   return connectionPromise;
 };
 
 module.exports = connectDB;
+module.exports.normalizeMongoUri = normalizeMongoUri;

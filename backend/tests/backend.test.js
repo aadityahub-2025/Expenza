@@ -378,4 +378,77 @@ describe("Expenza Backend Verification", () => {
     });
     assert.equal(legacyRes.status, 404);
   });
+
+  it("normalizeMongoUri strips quotes/whitespace and encodes unencoded special chars in password", () => {
+    const { normalizeMongoUri } = require("../database");
+    const quoted = normalizeMongoUri('  "mongodb+srv://user1:plainPass@cluster1.example.mongodb.net/expenza"\n ');
+    assert.equal(quoted, "mongodb+srv://user1:plainPass@cluster1.example.mongodb.net/expenza");
+
+    const special = normalizeMongoUri("mongodb+srv://user1:p@ss#123@cluster1.example.mongodb.net/expenza?retryWrites=true");
+    assert.equal(special, "mongodb+srv://user1:p%40ss%23123@cluster1.example.mongodb.net/expenza?retryWrites=true");
+  });
+
+  it("safeLog redacts MongoDB credentials and Bearer tokens from error messages", () => {
+    const { formatSafeError, sanitizeEnvValue } = require("../utils/safeLog");
+    assert.equal(sanitizeEnvValue(" '587'\n "), "587");
+    const formatted = formatSafeError("db_connect", new Error("Failed for mongodb+srv://admin:superSecretPass@cluster1.mongodb.net/expenza with Bearer abc.def.ghi"));
+    assert.equal(formatted.stage, "db_connect");
+    assert.ok(!formatted.message.includes("superSecretPass"));
+    assert.ok(!formatted.message.includes("abc.def.ghi"));
+    assert.ok(formatted.message.includes("mongodb+srv://***:***@cluster1.mongodb.net/expenza"));
+  });
+
+  it("database.js reconnects if readyState drops to 0 after a prior connection", async () => {
+    const configPath = path.resolve(__dirname, "../config.js");
+    const dbPath = path.resolve(__dirname, "../database.js");
+    const prevConfig = require.cache[configPath];
+    const prevDb = require.cache[dbPath];
+    const prevReadyState = Object.getOwnPropertyDescriptor(
+      mongoose.connection,
+      "readyState"
+    );
+
+    let state = 0;
+    let connectCalls = 0;
+
+    try {
+      delete require.cache[dbPath];
+      require.cache[configPath] = {
+        id: configPath,
+        filename: configPath,
+        loaded: true,
+        exports: {
+          jwtSecret: "secret",
+          mongoUri: "mongodb+srv://u:p@cluster1.example.mongodb.net/expenza",
+          port: 5000,
+        },
+      };
+      Object.defineProperty(mongoose.connection, "readyState", {
+        configurable: true,
+        get: () => state,
+      });
+      mongoose.connect = async () => {
+        connectCalls += 1;
+        state = 1;
+        return mongoose.connection;
+      };
+
+      const connectDBIsolated = require("../database");
+      await connectDBIsolated();
+      assert.equal(connectCalls, 1);
+
+      // Simulate serverless warm instance disconnect
+      state = 0;
+      await connectDBIsolated();
+      assert.equal(connectCalls, 2);
+    } finally {
+      delete require.cache[dbPath];
+      if (prevConfig) require.cache[configPath] = prevConfig;
+      if (prevDb) require.cache[dbPath] = prevDb;
+      if (prevReadyState) {
+        Object.defineProperty(mongoose.connection, "readyState", prevReadyState);
+      }
+      mongoose.connect = async () => mongoose.connection;
+    }
+  });
 });
