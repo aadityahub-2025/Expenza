@@ -381,21 +381,21 @@ describe("Expenza Backend Verification", () => {
 
   it("normalizeMongoUri strips quotes/whitespace and encodes unencoded special chars in password", () => {
     const { normalizeMongoUri } = require("../database");
-    const quoted = normalizeMongoUri('  "mongodb+srv://user1:plainPass@cluster1.example.mongodb.net/expenza"\n ');
-    assert.equal(quoted, "mongodb+srv://user1:plainPass@cluster1.example.mongodb.net/expenza");
+    const quoted = normalizeMongoUri('  "mongodb+srv://test_user:TEST_PASSWORD@cluster.example.mongodb.net/test"\n ');
+    assert.equal(quoted, "mongodb+srv://test_user:TEST_PASSWORD@cluster.example.mongodb.net/test");
 
-    const special = normalizeMongoUri("mongodb+srv://user1:p@ss#123@cluster1.example.mongodb.net/expenza?retryWrites=true");
-    assert.equal(special, "mongodb+srv://user1:p%40ss%23123@cluster1.example.mongodb.net/expenza?retryWrites=true");
+    const special = normalizeMongoUri("mongodb+srv://test_user:TEST@PASS#1@cluster.example.mongodb.net/test?retryWrites=true");
+    assert.equal(special, "mongodb+srv://test_user:TEST%40PASS%231@cluster.example.mongodb.net/test?retryWrites=true");
   });
 
   it("safeLog redacts MongoDB credentials and Bearer tokens from error messages", () => {
     const { formatSafeError, sanitizeEnvValue } = require("../utils/safeLog");
     assert.equal(sanitizeEnvValue(" '587'\n "), "587");
-    const formatted = formatSafeError("db_connect", new Error("Failed for mongodb+srv://admin:superSecretPass@cluster1.mongodb.net/expenza with Bearer abc.def.ghi"));
+    const formatted = formatSafeError("db_connect", new Error("Failed for mongodb+srv://test_user:TEST_PASSWORD@cluster.example.mongodb.net/test with Bearer test.jwt.token"));
     assert.equal(formatted.stage, "db_connect");
-    assert.ok(!formatted.message.includes("superSecretPass"));
-    assert.ok(!formatted.message.includes("abc.def.ghi"));
-    assert.ok(formatted.message.includes("mongodb+srv://***:***@cluster1.mongodb.net/expenza"));
+    assert.ok(!formatted.message.includes("TEST_PASSWORD"));
+    assert.ok(!formatted.message.includes("test.jwt.token"));
+    assert.ok(formatted.message.includes("mongodb+srv://***:***@cluster.example.mongodb.net/test"));
   });
 
   it("database.js reconnects if readyState drops to 0 after a prior connection", async () => {
@@ -419,7 +419,7 @@ describe("Expenza Backend Verification", () => {
         loaded: true,
         exports: {
           jwtSecret: "secret",
-          mongoUri: "mongodb+srv://u:p@cluster1.example.mongodb.net/expenza",
+          mongoUri: "mongodb+srv://test_user:TEST_PASSWORD@cluster.example.mongodb.net/test",
           port: 5000,
         },
       };
