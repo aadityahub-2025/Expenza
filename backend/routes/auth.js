@@ -139,6 +139,7 @@ const issueOtp = async ({ email, purpose, name }) => {
 };
 
 const verifyOtp = async ({ email, purpose, otp }) => {
+  const normalizedOtp = String(otp || "").trim();
   const otpRecord = await Otp.findOne({ email, purpose });
 
   if (!otpRecord || otpRecord.expiresAt <= new Date()) {
@@ -155,7 +156,7 @@ const verifyOtp = async ({ email, purpose, otp }) => {
     throw error;
   }
 
-  if (otpRecord.otpHash !== hashOtp(otp)) {
+  if (otpRecord.otpHash !== hashOtp(normalizedOtp)) {
     otpRecord.attempts += 1;
     if (otpRecord.attempts >= MAX_ATTEMPTS) {
       await otpRecord.deleteOne();
@@ -175,7 +176,7 @@ const verifyOtp = async ({ email, purpose, otp }) => {
 };
 
 router.post("/send-otp", async (req, res) => {
-  const { name, email, password, purpose = "register" } = req.body;
+  const { name, email, password, purpose = "register" } = req.body || {};
   const normalizedEmail = normalizeEmail(email);
 
   if (!["login", "register"].includes(purpose)) {
@@ -226,7 +227,7 @@ router.post("/send-otp", async (req, res) => {
 });
 
 router.post("/verify-register", async (req, res) => {
-  const { name, email, password, monthly_income, otp } = req.body;
+  const { name, email, password, monthly_income, otp } = req.body || {};
   const normalizedEmail = normalizeEmail(email);
   const normalizedName = String(name || "").trim();
   const income = monthly_income === "" || monthly_income == null ? 0 : Number(monthly_income);
@@ -268,7 +269,7 @@ router.post("/verify-register", async (req, res) => {
 });
 
 router.post("/verify-login", async (req, res) => {
-  const { email, password, otp } = req.body;
+  const { email, password, otp } = req.body || {};
   const normalizedEmail = normalizeEmail(email);
 
   if (!normalizedEmail || !password || !String(otp || "").trim()) {

@@ -8,16 +8,34 @@ const budgetRoutes = require("./routes/budgets");
 const chatRoutes = require("./routes/chat");
 
 const app = express();
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-].filter(Boolean);
+app.set("trust proxy", 1);
+
+const normalizeOrigin = (origin) =>
+  String(origin || "").trim().replace(/\/+$/, "");
+
+const envOrigins = String(process.env.CLIENT_URL || "")
+  .split(",")
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowedOrigins = Array.from(
+  new Set([
+    ...envOrigins,
+    "https://expenza-frontend.netlify.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+  ].map(normalizeOrigin))
+);
 
 // Middleware
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+    const normalizedOrigin = normalizeOrigin(origin);
+    if (allowedOrigins.includes(normalizedOrigin)) {
       callback(null, true);
       return;
     }

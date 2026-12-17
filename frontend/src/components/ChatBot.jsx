@@ -4,7 +4,7 @@ import { motion as Motion, AnimatePresence, useReducedMotion } from "framer-moti
 import { useAuth } from "../context/AuthContext";
 import Illustration from "./Illustration";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
 export default function ChatBot() {
   const [open, setOpen] = useState(false);
